@@ -9,7 +9,7 @@
 // 파일이 없거나 재생이 막혀도 앱은 그대로 동작해요.
 // ═══════════════════════════════════════════════════════════════
 
-const LEVELS = { normal: 0.22, speaking: 0.08, listening: 0 };
+const LEVELS = { normal: 0.12, speaking: 0.04, listening: 0 }; // 대화가 잘 들리도록 작게
 const MUTE_KEY = 'bravo.ambienceMuted';
 
 let ctx = null;

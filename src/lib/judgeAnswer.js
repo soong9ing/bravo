@@ -62,3 +62,35 @@ export function overlapRatio(target, spoken) {
   if (!want.length) return 0;
   return want.filter((w) => said.has(w)).length / want.length;
 }
+
+// ── "다시 말해 주세요" 알아듣기 ──
+// 짧은 말에서만 봐요 (대답 속에 again이 들어간 긴 문장은 대답으로)
+const REPEAT_PATTERNS = [
+  /\b(say|said) (that|it|this) again\b/,
+  /\brepeat\b/,
+  /\bpardon\b/,
+  /\bslow(ly|er)?\b/,
+  /\bcome again\b/,
+  /\bone more time\b/,
+  /\bdidn'?t (catch|get|hear|understand)\b/,
+  /\bdon'?t understand\b/,
+  /\bwhat did you say\b/,
+];
+export function isRepeatRequest(answer) {
+  const t = answer.toLowerCase().replace(/[’]/g, "'").trim();
+  if (wordCount(t) > 9) return false;
+  if (/^(sorry|what|excuse me|huh|pardon)[?!. ]*$/.test(t)) return true;
+  return REPEAT_PATTERNS.some((re) => re.test(t));
+}
+
+// ── 대답에 맞는 상대 반응 고르기 ──
+// turn.reactions: [{ match: ['단어', ...], line, lineKo }] (위에서부터 먼저 맞는 것)
+// turn.reactionOther: { line, lineKo } (맞는 게 없을 때)
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function findReaction(turn, answer) {
+  const t = answer.toLowerCase().replace(/[’]/g, "'");
+  const hit = (turn.reactions ?? []).find((r) =>
+    r.match.some((k) => new RegExp(`(^|[^a-z])${escapeRe(k.toLowerCase())}($|[^a-z])`).test(t))
+  );
+  return hit ?? turn.reactionOther ?? null;
+}

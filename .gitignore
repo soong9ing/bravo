@@ -25,3 +25,9 @@ dist-ssr
 
 # Supabase keys (never upload to GitHub)
 .env.local
+
+# Kling raw videos (originals, not for the app)
+kling-raw/
+
+# Background sound originals (not for the app)
+ambience-raw/

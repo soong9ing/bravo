@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { speak, isUnclear } from '../lib/speech';
 import { isCloseEnough } from '../lib/judgeAnswer';
 import useSpeechInput from '../hooks/useSpeechInput';
+import { addNote } from '../lib/studyNotes';
 import './ImmigrationReview.css';
 
 const RETRY_THRESHOLD = 0.7; // 재도전: 모범 문장 단어의 70% 이상을 말하면 성공
@@ -24,6 +25,30 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
   const [notice, setNotice] = useState('');
   const [text, setText] = useState('');
   const [lastSaid, setLastSaid] = useState('');
+  const [unclears, setUnclears] = useState(0); // 소리가 잘 안 들린 횟수
+  const [saved, setSaved] = useState(false); // 학습 노트에 저장했는지
+  const failCount = misses + unclears; // 2번 넘게 안 되면 "지금 말할 수 없는 상황인가요?"
+
+  // 이 문장이 대답이었던 질문과 그때의 상황
+  const turn = scene.turns.find((t) => t.id === improve.turnId);
+  const question = turn?.question ?? '';
+  const questionKo = turn?.questionKo ?? '';
+  const [koOpen, setKoOpen] = useState(false);
+  const situation = turn?.hints?.[0] ?? '';
+  const partnerName = scene.partner?.name ?? '상대방';
+
+  function saveToNotes() {
+    addNote({
+      sentence: improve.model,
+      stepId: scene.id,
+      place: `${scene.chapterLabel} · ${scene.title}`,
+      situation,
+      question,
+      questionKo,
+      partnerName,
+    });
+    setSaved(true);
+  }
 
   function check(said, meta) {
     setLastSaid(said);
@@ -41,7 +66,8 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
     if (mic.listening) {
       const r = await mic.stop();
       if (isUnclear(r)) {
-        setNotice(UNCLEAR_MSG); // 시도 횟수에 넣지 않아요
+        setNotice(UNCLEAR_MSG); // 시도 횟수(연구 기록)에는 넣지 않아요
+        setUnclears((n) => n + 1);
         return;
       }
       check(r.text, { mode: 'voice', durationMs: r.durationMs });
@@ -100,6 +126,35 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
         {/* 재도전 (흐름의 한 단계) */}
         <section className={`rv-card rv-retry${result === 'success' ? ' is-success' : ''}`}>
           <p className="rv-card-label">🔁 한 번 더 말해 볼까요?</p>
+          {question && (
+            <div className="rv-context">
+              {situation && <p className="rv-situation">📍 {situation}</p>}
+              <div className="rv-question">
+                <div>
+                  <p className="rv-question-who">{partnerName}</p>
+                  <p className="rv-question-text">{question}</p>
+                </div>
+                <button
+                  type="button"
+                  className="rv-round"
+                  onClick={() => speak(question, { rate })}
+                  disabled={mic.listening}
+                  aria-label={`질문 듣기: ${question}`}
+                >
+                  🔊
+                </button>
+              </div>
+              {questionKo && (
+                <>
+                  <button type="button" className={`rv-ko-btn${koOpen ? ' is-on' : ''}`} onClick={() => setKoOpen((v) => !v)} aria-expanded={koOpen}>
+                    {koOpen ? '해석 닫기' : '해석 보기'}
+                  </button>
+                  {koOpen && <p className="rv-ko">{questionKo}</p>}
+                </>
+              )}
+              <p className="rv-answer-label">내 대답</p>
+            </div>
+          )}
           <div className="rv-model-row rv-model-row--big">
             <p className="rv-model">{improve.model}</p>
             <button
@@ -164,11 +219,32 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
                 </button>
               )}
 
-              {/* 두 번 이상 해 본 뒤에만 보여요 */}
-              {misses >= 2 && !mic.listening && (
-                <button type="button" className="rv-later" onClick={onFinish}>
-                  다음에 할게요
-                </button>
+              {/* 두 번 넘게 안 되면: 지금 말할 수 없는 상황인가요? */}
+              {failCount >= 2 && !mic.listening && (
+                <div className="rv-cantspeak">
+                  {saved ? (
+                    <>
+                      <p className="rv-cantspeak-title">📒 학습 노트에 저장했어요</p>
+                      <p className="rv-cantspeak-text">HOME의 학습 노트에서 언제든 다시 말해 볼 수 있어요.</p>
+                      <button type="button" className="rv-primary" onClick={onFinish}>
+                        오늘의 성취 보기
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="rv-cantspeak-title">🤫 지금 말할 수 없는 상황인가요?</p>
+                      <p className="rv-cantspeak-text">주변이 시끄러우면 목소리가 잘 안 들릴 수 있어요.</p>
+                      <div className="rv-cantspeak-actions">
+                        <button type="button" className="rv-cantspeak-btn is-main" onClick={saveToNotes}>
+                          학습 노트에 저장
+                        </button>
+                        <button type="button" className="rv-cantspeak-btn" onClick={onFinish}>
+                          나중에 말해 보기
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
             </>
           )}

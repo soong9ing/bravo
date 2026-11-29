@@ -160,6 +160,73 @@
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(232, 85, 61, 0.25);
 }
+/* 한 번 더 말해 볼까요?: 상황 + 상대의 질문 */
+.rv-context { margin-top: 10px; }
+.rv-situation { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.rv-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #e6f0fb;
+}
+.rv-question-who { color: #1f4275; font-size: 11.5px; font-weight: 800; }
+.rv-question-text { margin-top: 2px !important; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.rv-ko-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid #d5deec;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rv-ko-btn.is-on { border-color: #1f4275; color: #1f4275; }
+.rv-ko {
+  margin-top: 6px !important;
+  padding: 8px 12px;
+  border-left: 3px solid #b9cbe4;
+  border-radius: 4px 12px 12px 4px;
+  background: #fff;
+  color: #3d4a5e;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.rv-answer-label { margin: 12px 0 -4px !important; color: var(--muted); font-size: 11.5px; font-weight: 800; }
+
+/* 지금 말할 수 없는 상황인가요? */
+.rv-cantspeak {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f6f8fb;
+  text-align: center;
+}
+.rv-cantspeak-title { font-size: 14.5px; font-weight: 800; }
+.rv-cantspeak-text { margin-top: 4px !important; color: var(--muted); font-size: 13px; }
+.rv-cantspeak .rv-primary { margin-top: 12px; }
+.rv-cantspeak-actions { display: flex; gap: 8px; margin-top: 12px; }
+.rv-cantspeak-btn {
+  flex: 1;
+  padding: 11px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rv-cantspeak-btn.is-main { border-color: var(--navy); background: var(--navy); color: #fff; }
+
 .rv-primary:active { transform: scale(0.98); }
 .rv-text-btn {
   display: block;

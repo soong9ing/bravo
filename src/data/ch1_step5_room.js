@@ -42,16 +42,20 @@ const scene = {
   turns: [
     {
       id: 'show',
+      missionLabel: '방 보여 주기',
       level: 'repeat',
       question: 'Hey! Did you get to your hotel? Show me your room!',
+      questionKo: "안녕! 호텔 잘 도착했어? 방 좀 보여 줘!",
       model: 'Sure! Let me show you my room.',
       keywords: { anyOf: ['show', 'room', 'sure', 'okay', 'ok', 'yes', 'look'] },
       hints: ['방을 보여주겠다고 말해 보세요.', 'let me show you', 'Let me show you my ______.'],
     },
     {
       id: 'middle',
+      missionLabel: '방 가운데',
       level: 'choice',
       question: "Wow! What's in the middle of the room?",
+      questionKo: "와! 방 가운데에 뭐가 있어?",
       choices: [
         'There is a large bed in the middle of the room.',
         'In the middle of the room, I can see a big bed.',
@@ -63,33 +67,44 @@ const scene = {
     },
     {
       id: 'window',
+      missionLabel: '창문 옆',
       level: 'hint',
       question: "What's next to the window?",
+      questionKo: "창문 옆에는 뭐가 있어?",
       model: 'Next to the window, there is a small desk and a chair.',
       keywords: { anyOf: ['desk', 'chair', 'table', 'lamp', 'sofa', 'plant'] },
       hints: ['창문 옆에 있는 가구를 말해 보세요.', 'desk · chair · lamp', 'Next to the window, there is ______.'],
     },
     {
       id: 'overall',
+      missionLabel: '방 전체 느낌',
       level: 'free',
       question: 'How does the room look overall?',
+      questionKo: "방이 전체적으로 어때 보여?",
       model: 'The room looks clean and comfortable.',
       keywords: { anyOf: ['clean', 'comfortable', 'cozy', 'nice', 'bright', 'big', 'small', 'quiet', 'beautiful', 'modern', 'warm', 'looks', 'good', 'great'] },
       hints: ['방 전체가 어떤 느낌인지 말해 보세요.', 'clean · comfortable · cozy', 'The room looks ______.'],
     },
     {
       id: 'outside',
+      missionLabel: '예상 못 한 질문',
       level: 'surprise',
       question: 'Oh! What can you see outside the window?',
+      questionKo: "오! 창밖으로 뭐가 보여?",
       model: 'I can see tall buildings and the bay outside the window.',
       keywords: { anyOf: ['building', 'city', 'bay', 'sea', 'ocean', 'water', 'bridge', 'street', 'sky', 'light', 'tower', 'view'] },
       hints: ['창밖으로 보이는 풍경을 말해 보세요.', 'tall buildings · the bay', 'I can see ______ outside the window.'],
     },
   ],
 
+  slowLine: "Oh, sorry! I'll say it again.", // 학습자가 '다시 말해 주세요'라고 하면 이 말 뒤에 질문을 천천히 다시
+  slowLineKo: "아, 미안! 다시 말할게.",
   repeatLine: "Sorry, I didn't catch that. Can you say it again?",
+  repeatLineKo: "미안, 잘 못 들었어. 다시 말해 줄래?",
   moveOnLine: 'Oh, I see!',
+  moveOnLineKo: "아, 그렇구나!",
   closing: 'It looks amazing! Get some rest. Enjoy your first night in San Francisco!',
+  closingKo: "완전 멋지다! 푹 쉬어. 샌프란시스코에서의 첫날 밤 즐겁게 보내!",
 
   maxAttempts: 3,
 

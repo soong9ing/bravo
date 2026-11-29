@@ -66,7 +66,9 @@ async function main() {
     const partner = scene.partner?.voice ?? 'officer';
     // 상대 캐릭터가 하는 말
     scene.turns.forEach((t) => add(t.question, partner, id));
-    [scene.repeatLine, scene.moveOnLine, scene.closing].forEach((t) => add(t, partner, id));
+    [scene.slowLine, scene.repeatLine, scene.moveOnLine, scene.closing].forEach((t) => add(t, partner, id));
+    // 대답에 맞춘 반응 (질문에 답하기 · 고른 것에 한마디)
+    scene.turns.forEach((t) => [...(t.reactions ?? []), t.reactionOther].forEach((r) => add(r?.line, partner, id)));
     // 학습자가 따라 할 문장 (핵심 표현, 모범 문장, 선택지)
     scene.keyExpressions.forEach((k) => add(k.en, 'coach', id));
     scene.turns.forEach((t) => {

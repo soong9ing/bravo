@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROLOGUE_IMAGES, preloadPrologueImages } from '../lib/prologueAssets';
+import { preloadSfx, playSfx, stopAllSfx } from '../lib/sfx';
 import './FlightPrologue.css';
 
-// 장면 순서와 길이 (총 약 11.5초)
+// 장면 순서와 길이 (총 약 19초) — 이륙·착륙은 짧게, 창문 장면은 길게
 const SCENES = [
-  { key: 'takeoff', duration: 3500 }, // 밖에서 본 이륙
-  { key: 'cruise', duration: 4000 }, // 창문으로 본 비행
-  { key: 'landing', duration: 4000 }, // 밖에서 본 착륙
+  { key: 'takeoff', duration: 3500 }, // 밖에서 본 이륙 (문구·소리 없음)
+  { key: 'cruise', duration: 12000 }, // 창문으로 본 비행: 기내 소리 + 문구 3개
+  { key: 'landing', duration: 3800 }, // 밖에서 본 착륙 (문구·소리 없음)
 ];
+
+// 창문 장면 문구: 차례로 나타났다 사라져요 (ms, 창문 장면이 시작된 때부터)
+const CAPTIONS = [
+  { text: 'BraVo에 탑승하신 걸 환영합니다', in: 900, out: 4200 },
+  { text: '낯선 도시에서의 7일, 영어로 하나씩 열어 가요', in: 4700, out: 8200 },
+  { text: '곧 착륙합니다', in: 8700, out: 10600 },
+];
+const CAPTION_FADE_MS = 600; // 사라지는 데 걸리는 시간
+// 첫 문구가 나타날 때 "띵", 마지막 문구가 다 사라졌을 때 다시 "띵"
+const CAPTION_IN_MS = CAPTIONS[0].in;
+const CAPTION_OUT_MS = CAPTIONS[CAPTIONS.length - 1].out + CAPTION_FADE_MS;
+
 
 // 장면이 바뀔 때 앞 장면과 겹쳐 보이는 시간 (크로스페이드)
 const OVERLAP_MS = 800;
@@ -38,11 +51,30 @@ export default function FlightPrologue({ onFinish }) {
     };
   }, []);
 
+  // 효과음: 창문 장면 내내 기내 소리, 문구가 나올 때와 사라질 때 안전벨트 "띵"
+  useEffect(() => {
+    preloadSfx();
+    return () => stopAllSfx(300); // 화면을 떠나면 소리도 멈춰요
+  }, []);
+  useEffect(() => {
+    if (!loaded || SCENES[scene].key !== 'cruise') return undefined;
+    const cabin = playSfx('airplane', { volume: 0.55 });
+    const timers = [
+      setTimeout(() => playSfx('seatbelt', { volume: 0.5 }), CAPTION_IN_MS),
+      setTimeout(() => playSfx('seatbelt', { volume: 0.5 }), CAPTION_OUT_MS),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+      cabin.then((h) => h.stop(900)); // 착륙 장면으로 넘어가며 기내 소리는 서서히 작아져요
+    };
+  }, [scene, loaded]);
+
   // 장면마다 정해진 시간이 지나면 다음 장면으로 (마지막 장면 뒤에는 onFinish)
   useEffect(() => {
     if (!loaded) return;
     const timer = setTimeout(() => {
       if (scene === SCENES.length - 1) {
+        stopAllSfx(800);
         onFinishRef.current?.();
       } else {
         setPrevScene(scene); // 앞 장면은 서서히 사라지고
@@ -81,23 +113,17 @@ export default function FlightPrologue({ onFinish }) {
           </div>
         ))}
 
-      <button type="button" className="fp-skip" onClick={() => onFinish?.()}>
+      <button
+        type="button"
+        className="fp-skip"
+        onClick={() => {
+          stopAllSfx(300);
+          onFinish?.();
+        }}
+      >
         건너뛰기
       </button>
     </div>
-  );
-}
-
-/* 문구 + 아래쪽 어두운 그라데이션 (배경 위에서도 잘 읽히게) */
-function Caption({ title, sub }) {
-  return (
-    <>
-      <div className="fp-scrim" aria-hidden="true" />
-      <p className="fp-caption" role="status">
-        <span className="fp-caption-title">{title}</span>
-        {sub && <span className="fp-caption-sub">{sub}</span>}
-      </p>
-    </>
   );
 }
 
@@ -107,7 +133,6 @@ function TakeoffStage() {
     <>
       <img className="fp-bgimg fp-bgimg--takeoff" src={PROLOGUE_IMAGES.takeoff} alt="" draggable="false" />
       <img className="fp-plane fp-plane--takeoff" src={PROLOGUE_IMAGES.plane} alt="" draggable="false" />
-      <Caption title="이륙합니다" sub="ICN → SFO" />
     </>
   );
 }
@@ -120,7 +145,17 @@ function CruiseStage() {
       <div className="fp-window" aria-hidden="true">
         <img className="fp-flightimg" src={PROLOGUE_IMAGES.flight} alt="" draggable="false" />
       </div>
-      <Caption title="샌프란시스코까지 약 11시간" />
+      <div className="fp-scrim" aria-hidden="true" />
+      {CAPTIONS.map((c) => (
+        <p
+          key={c.text}
+          className="fp-caption"
+          role="status"
+          style={{ '--in': `${c.in}ms`, '--out': `${c.out}ms`, '--fade': `${CAPTION_FADE_MS}ms` }}
+        >
+          <span className="fp-caption-title">{c.text}</span>
+        </p>
+      ))}
     </>
   );
 }
@@ -131,7 +166,6 @@ function LandingStage() {
     <>
       <img className="fp-bgimg fp-bgimg--landing" src={PROLOGUE_IMAGES.landing} alt="" draggable="false" />
       <img className="fp-plane fp-plane--landing" src={PROLOGUE_IMAGES.plane} alt="" draggable="false" />
-      <Caption title="샌프란시스코에 도착했습니다" />
     </>
   );
 }

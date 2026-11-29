@@ -550,6 +550,20 @@
   cursor: pointer;
 }
 .im-replay:disabled { opacity: 0.4; cursor: default; }
+.im-msg-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.im-ko-btn { color: #6b7486; }
+.im-ko-btn.is-on { border-color: #1f4275; color: #1f4275; }
+.im-ko {
+  max-width: 85%;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid #b9cbe4;
+  border-radius: 4px 12px 12px 4px;
+  background: #fff;
+  color: #3d4a5e;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 
 /* 영상 대신: 사진 장면 / 영상 준비 중 자리 표시 */
 .im-video--photo { background: #111; }

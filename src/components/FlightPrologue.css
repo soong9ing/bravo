@@ -28,7 +28,7 @@
 .fp-bg--cruise-dawn { background: linear-gradient(180deg, #3a3577 0%, #a66a9f 55%, #e59a8c 100%); }
 .fp-screen[data-scene='cruise'] .fp-bg--cruise-night { opacity: 1; }
 /* 비행 장면이 시작되고 1.2초 뒤부터 2.6초 동안 서서히 분홍빛으로 */
-.fp-screen[data-scene='cruise'] .fp-bg--cruise-dawn { opacity: 1; transition: opacity 2.6s ease 1.2s; }
+.fp-screen[data-scene='cruise'] .fp-bg--cruise-dawn { opacity: 1; transition: opacity 7s ease 2s; }
 /* 착륙 중에도 뒤에는 분홍빛을 남겨 둬요 (크로스페이드 때 자연스럽게) */
 .fp-screen[data-scene='landing'] .fp-bg--cruise-dawn { opacity: 1; }
 
@@ -73,7 +73,7 @@
   bottom: calc(7dvh + env(safe-area-inset-bottom));
   margin: 0;
   text-align: center;
-  animation: fp-caption-in 0.7s ease 0.3s both;
+  animation: fp-caption-in 0.9s ease 0.6s both;
 }
 .fp-caption-title {
   display: block;
@@ -83,6 +83,13 @@
 }
 .fp-caption-sub { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 0.2em; opacity: 0.85; }
 @keyframes fp-caption-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fp-caption-out { from { opacity: 1; } to { opacity: 0; } }
+/* 창문 장면 문구 3개: 차례로 나타났다 사라져요 — 시간은 FlightPrologue.jsx의 CAPTIONS (--in · --out) */
+.fp-stage--cruise .fp-caption {
+  animation: fp-caption-in 0.8s ease var(--in) both, fp-caption-out var(--fade) ease var(--out) forwards;
+  line-height: 1.45;
+  word-break: keep-all;
+}
 
 /* ═════════ 밖에서 본 장면 공통 (이륙·착륙) ═════════ */
 /* 배경 그림: 화면 높이에 꽉 차게, 왼쪽 끝에서 시작 */
@@ -179,7 +186,7 @@
   width: auto;
   max-width: none;
   display: block;
-  animation: fp-flight-pan 4s ease-in-out both;
+  animation: fp-flight-pan 12s ease-in-out both;
 }
 @keyframes fp-flight-pan {
   from { transform: translateX(0); }

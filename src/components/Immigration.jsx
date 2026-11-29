@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import defaultScene from '../data/ch1_step1_immigration';
 import { speak, stopSpeaking, isUnclear } from '../lib/speech';
-import { judgeAnswer, isCloseEnough, wordCount } from '../lib/judgeAnswer';
+import { judgeAnswer, isCloseEnough, wordCount, isRepeatRequest, findReaction } from '../lib/judgeAnswer';
 import { buildCoaching } from '../lib/coaching';
 import { findUnfinishedSession, createSession, updateSession, hasCompletedStep } from '../lib/stepSessions';
 import { hasProgress } from '../lib/journeyProgress';
@@ -20,12 +20,27 @@ const UNCLEAR_MSG = '잘 안 들렸어요. 한 번 더 말해 볼까요?';
 const TRY_FIRST_MSG = '먼저 스스로 말해 보세요. 천천히 생각해도 괜찮아요.';
 
 // 질문마다 받을 수 있는 도움 단계 수
-// repeat: 따라 말할 문장이 처음부터 보여서 도움 없음 / choice: 선택지 1단계 / 나머지: 힌트 3단계
-const maxHelp = (turn) => (turn.level === 'repeat' ? 0 : turn.level === 'choice' ? 1 : turn.hints.length);
+// repeat: 따라 말할 문장 1단계 / choice: 선택지 1단계 / 나머지: 힌트 3단계 (모두 도움을 받을 때만 보여요)
+const maxHelp = (turn) => (turn.level === 'repeat' || turn.level === 'choice' ? 1 : turn.hints.length);
 
-// 질문별 기록의 빈 틀: [{ id, level, attempts: [{ text, passed }], hintsUsed, helpShownAt, replays(다시 듣기 횟수) }]
+// 질문별 기록의 빈 틀: [{ id, level, attempts: [{ text, passed }], hintsUsed, helpShownAt, replays(다시 듣기 횟수), translations(해석 보기 횟수), repeatRequests("다시 말해 주세요"라고 한 말) }]
 const emptyLogs = (turns) =>
-  turns.map((t) => ({ id: t.id, level: t.level, attempts: [], hintsUsed: 0, helpShownAt: null, replays: 0 }));
+  turns.map((t) => ({ id: t.id, level: t.level, attempts: [], hintsUsed: 0, helpShownAt: null, replays: 0, translations: 0, repeatRequests: [] }));
+
+// 상대가 한 말의 한국어 해석 (장면 데이터의 questionKo · 반응 lineKo · slowLineKo · repeatLineKo · moveOnLineKo · closingKo)
+export function translationOf(scene, text) {
+  const t = scene.turns.find((x) => x.question === text);
+  if (t) return t.questionKo ?? '';
+  for (const turn of scene.turns) {
+    const r = [...(turn.reactions ?? []), turn.reactionOther].find((x) => x?.line === text);
+    if (r) return r.lineKo ?? '';
+  }
+  if (text === scene.slowLine) return scene.slowLineKo ?? '';
+  if (text === scene.repeatLine) return scene.repeatLineKo ?? '';
+  if (text === scene.moveOnLine) return scene.moveOnLineKo ?? '';
+  if (text === scene.closing) return scene.closingKo ?? '';
+  return '';
+}
 const isPassed = (log) => log.attempts.some((a) => a.passed);
 // 끝난 질문 = 통과했거나, 정해진 횟수만큼 시도해서 자연스럽게 넘어간 질문
 const isTurnDone = (log, maxAttempts) => isPassed(log) || log.attempts.length >= maxAttempts;
@@ -74,6 +89,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   const [draft, setDraft] = useState(null); // 말한 뒤 보내기 전 확인: { text, original, focus }
   const [busy, setBusy] = useState(null); // null | 'speaking' | 'checking' | 'passing'
   const [messages, setMessages] = useState([]); // 대화 말풍선 (= 자막)
+  const [openKo, setOpenKo] = useState(() => new Set()); // 해석을 펼친 말풍선 id
   const [turnIndex, setTurnIndex] = useState(0);
   const [attempts, setAttempts] = useState(0); // 지금 질문에서 통과 못 한 횟수
   const [hintsShown, setHintsShown] = useState(0); // 지금 질문에서 받은 도움 단계 (0 = 아직 도움 없음)
@@ -201,12 +217,12 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
 
   // 심사관이 말하기: 말풍선(대화 창) + 음성 + 말하는 영상 → 끝나면 쉬는 영상
   // video: 말하는 동안 영상 (기본 talk, 마지막 인사는 smile) / rest: 다 말한 뒤 영상 (기본 idle)
-  async function officerSay(run, line, extra = {}, { video = 'talk', rest = 'idle' } = {}) {
+  async function officerSay(run, line, extra = {}, { video = 'talk', rest = 'idle', slow = false } = {}) {
     addMessage({ from: 'officer', text: line, ...extra });
     setOfficer(video);
     setBusy('speaking');
     setAmbienceMode('speaking'); // 말하는 동안 배경음은 작게
-    await speak(line, { rate: rateRef.current });
+    await speak(line, { rate: slow ? Math.min(rateRef.current, 0.8) : rateRef.current });
     if (isStale(run)) return;
     setAmbienceMode('normal');
     setOfficer(rest);
@@ -261,7 +277,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     const saved = Array.isArray(row.turns) ? row.turns : [];
     logsRef.current = turns.map((t) => {
       const s = saved.find((x) => x.id === t.id);
-      return { id: t.id, level: t.level, attempts: s?.attempts ?? [], hintsUsed: s?.hintsUsed ?? 0, helpShownAt: s?.helpShownAt ?? null, replays: s?.replays ?? 0 };
+      return { id: t.id, level: t.level, attempts: s?.attempts ?? [], hintsUsed: s?.hintsUsed ?? 0, helpShownAt: s?.helpShownAt ?? null, replays: s?.replays ?? 0, translations: s?.translations ?? 0, repeatRequests: s?.repeatRequests ?? [] };
     });
     baseRef.current = { utterances: row.utterance_count ?? 0, speakingMs: row.speaking_ms ?? 0 };
     retryRef.current = { count: row.retry_count ?? 0, texts: [], success: false };
@@ -392,6 +408,17 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     setNotice('');
     addMessage({ from: 'me', text: answer });
 
+    // "다시 말해 주세요" → 상대가 질문을 천천히 다시 (시도 횟수에 넣지 않아요)
+    if (scene.slowLine && isRepeatRequest(answer)) {
+      const log = logsRef.current.find((l) => l.id === turn.id);
+      if (log) log.repeatRequests = [...(log.repeatRequests ?? []), answer];
+      persist(`turn:${turn.id}`);
+      await officerSay(run, scene.slowLine);
+      if (isStale(run)) return;
+      await officerSay(run, turn.question, { surprise: turn.level === 'surprise' }, { slow: true });
+      return;
+    }
+
     // 상대가 확인하는 동안 (최소 0.8초) — 서류 확인 영상(check)이 있는 장면만 그 영상으로
     if (scene.media.check) setOfficer('check');
     setBusy('checking');
@@ -405,6 +432,12 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     if (pass) {
       setMissions((m) => ({ ...m, [turn.id]: 'pass' }));
       persist(`turn:${turn.id}`);
+      // 대답에 맞는 한마디 (질문에 답해 주기 · 고른 것에 반응하기)
+      const reaction = findReaction(turn, answer);
+      if (reaction) {
+        await officerSay(run, reaction.line);
+        if (isStale(run)) return;
+      }
       await goNext(run, turnIndex);
       return;
     }
@@ -523,9 +556,6 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   }, [phase]);
   useEffect(() => () => stopAmbience(), []);
 
-  // 상대가 마지막으로 한 말 (다시 듣기 버튼을 붙일 말풍선)
-  const lastOfficerId = [...messages].reverse().find((m) => m.from === 'officer')?.id;
-
   // 다시 듣기: 같은 말을 한 번 더 (말하는 영상과 함께). 횟수는 질문별 기록에 남겨요(replays).
   async function replayLine(text) {
     if (busy || mic.listening || phase !== 'talk') return;
@@ -540,6 +570,21 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     setAmbienceMode('normal');
     setOfficer('idle');
     setBusy(null);
+  }
+
+  // 해석 보기: 누를 때만 보여요 (질문을 다 들은 뒤). 펼친 횟수는 질문별 기록에 남겨요(translations).
+  function toggleKo(id) {
+    setOpenKo((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+        const log = logsRef.current.find((l) => l.id === turns[turnIndex]?.id);
+        if (log) log.translations = (log.translations ?? 0) + 1;
+      }
+      return next;
+    });
   }
 
   /* ───────── 불러오는 중 / 이어하기 ───────── */
@@ -649,18 +694,38 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
               </div>
             )}
             <p className="im-bubble">{m.text}</p>
-            {/* 상대의 마지막 말은 다시 들을 수 있어요 */}
-            {m.from === 'officer' && m.id === lastOfficerId && phase === 'talk' && (
-              <button
-                type="button"
-                className="im-replay"
-                onClick={() => replayLine(m.text)}
-                disabled={Boolean(busy) || mic.listening}
-                aria-label={`다시 듣기: ${m.text}`}
-              >
-                🔊 다시 듣기
-              </button>
-            )}
+            {/* 상대가 한 말은 모두 다시 듣기 · 해석 보기 */}
+            {m.from === 'officer' && phase === 'talk' && (() => {
+              const ko = translationOf(scene, m.text);
+              const lastSpeaking = busy === 'speaking' && m.id === messages[messages.length - 1]?.id;
+              return (
+                <>
+                  <div className="im-msg-tools">
+                    <button
+                      type="button"
+                      className="im-replay"
+                      onClick={() => replayLine(m.text)}
+                      disabled={Boolean(busy) || mic.listening}
+                      aria-label={`다시 듣기: ${m.text}`}
+                    >
+                      🔊 다시 듣기
+                    </button>
+                    {ko && (
+                      <button
+                        type="button"
+                        className={`im-replay im-ko-btn${openKo.has(m.id) ? ' is-on' : ''}`}
+                        onClick={() => toggleKo(m.id)}
+                        disabled={lastSpeaking}
+                        aria-expanded={openKo.has(m.id)}
+                      >
+                        {openKo.has(m.id) ? '해석 닫기' : '해석 보기'}
+                      </button>
+                    )}
+                  </div>
+                  {ko && openKo.has(m.id) && <p className="im-ko">{ko}</p>}
+                </>
+              );
+            })()}
           </div>
         ))}
 
@@ -728,7 +793,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
               : notice ||
                 (busy === 'speaking'
                   ? ui.listen
-                  : waitingForMe && hintsShown === 0 && turn.level !== 'repeat'
+                  : waitingForMe && hintsShown === 0
                     ? TRY_FIRST_MSG
                     : waitingForMe && !voiceOff
                       ? '마이크를 누르고 대답해 보세요'
@@ -759,7 +824,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
               type="button"
               className="im-side-btn"
               onClick={showNextHint}
-              disabled={hintsShown >= maxHelp(turn) || mic.listening || Boolean(busy)}
+              disabled={hintsShown >= maxHelp(turn) || Boolean(busy)}
             >
               💡<span>도움 받기</span>
             </button>
@@ -858,7 +923,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
 
 /**
  * 질문 레벨별 도움 — 먼저 스스로 말해 보고, 도움은 받을 때만 나와요
- * - repeat: 따라 말할 문장 카드 (첫 성공 경험이라 처음부터 보여줌)
+ * - repeat: 도움을 받으면 따라 말할 문장 카드
  * - choice: 도움을 받으면 선택지 3개
  * - hint·free·surprise: 도움을 받을 때마다 힌트 한 단계씩 (완성된 모범 문장은 보여주지 않아요)
  */
@@ -866,7 +931,7 @@ function TurnHelp({ turn, hintsShown, rate, disabled }) {
   const hints = turn.level === 'choice' || turn.level === 'repeat' ? [] : turn.hints.slice(0, hintsShown);
   return (
     <>
-      {turn.level === 'repeat' && (
+      {turn.level === 'repeat' && hintsShown > 0 && (
         <div className="im-help-card">
           <p className="im-help-label">이렇게 말해 보세요</p>
           <div className="im-help-row">

@@ -42,16 +42,20 @@ const scene = {
   turns: [
     {
       id: 'ask',
+      missionLabel: '짐 찾는 곳 묻기',
       level: 'repeat',
       question: 'Hi there! Welcome to San Francisco. Can I help you?',
+      questionKo: "안녕하세요! 샌프란시스코에 오신 걸 환영해요. 무엇을 도와드릴까요?",
       model: 'Excuse me, where can I pick up my luggage?',
       keywords: { anyOf: ['luggage', 'baggage', 'bag', 'suitcase', 'pick'] },
       hints: ['짐을 어디에서 찾는지 물어보세요.', 'luggage · pick up', 'Where can I pick up my ______?'],
     },
     {
       id: 'flight',
+      missionLabel: '타고 온 비행기',
       level: 'choice',
       question: 'Sure. What flight did you come in on?',
+      questionKo: "그럼요. 어떤 항공편을 타고 오셨어요?",
       choices: [
         'I came in on flight BV 001 from Seoul.',
         'My flight was BV 001 from Incheon.',
@@ -63,24 +67,33 @@ const scene = {
     },
     {
       id: 'cart',
+      missionLabel: '카트 위치 묻기',
       level: 'hint',
       question: 'Your bags will be at carousel five. Is there anything else I can help you with?',
+      questionKo: "짐은 5번 수하물 벨트에서 나올 거예요. 또 도와드릴 일이 있을까요?",
       model: 'Yes. Where can I find a luggage cart?',
       keywords: { anyOf: ['cart', 'trolley'] },
+      reactions: [
+        { match: ["cart", "carts", "trolley"], line: "The luggage carts are right over there, next to the exit.", lineKo: "수하물 카트는 바로 저기, 출구 옆에 있어요." },
+      ],
       hints: ['짐을 옮길 카트가 어디 있는지 물어보세요.', 'luggage cart · where', 'Where can I find a ______?'],
     },
     {
       id: 'notyet',
+      missionLabel: '지금 상황 설명',
       level: 'free',
       question: 'Did you find your suitcase?',
+      questionKo: "캐리어는 찾으셨어요?",
       model: "Not yet. My suitcase hasn't come out yet.",
       keywords: { anyOf: ['not', 'yet', 'hasn', 'haven', 'no', 'still', 'missing', 'find', 'can', 'see'] },
       hints: ['아직 캐리어가 안 나왔다고 말해 보세요.', 'not yet · come out', "My suitcase hasn't ______ yet."],
     },
     {
       id: 'describe',
+      missionLabel: '예상 못 한 질문',
       level: 'surprise',
       question: 'Oh no. Can you describe your suitcase for me?',
+      questionKo: "저런. 캐리어가 어떻게 생겼는지 설명해 주시겠어요?",
       model: "It's a medium-sized black suitcase with a red ribbon on the handle.",
       keywords: {
         anyOf: ['black', 'white', 'red', 'blue', 'gray', 'grey', 'pink', 'green', 'yellow', 'silver', 'brown', 'purple', 'orange',
@@ -90,9 +103,14 @@ const scene = {
     },
   ],
 
+  slowLine: "No problem. Let me say that again.", // 학습자가 '다시 말해 주세요'라고 하면 이 말 뒤에 질문을 천천히 다시
+  slowLineKo: "괜찮아요. 다시 말씀드릴게요.",
   repeatLine: 'Sorry, could you say that again?',
+  repeatLineKo: "죄송해요, 다시 한번 말씀해 주시겠어요?",
   moveOnLine: "Okay, I see. Let's check.",
+  moveOnLineKo: "네, 알겠어요. 확인해 볼게요.",
   closing: "Look! I think that's yours coming out right now. Have a great trip!",
+  closingKo: "보세요! 지금 나오는 게 손님 캐리어 같아요. 즐거운 여행 되세요!",
 
   maxAttempts: 3,
 

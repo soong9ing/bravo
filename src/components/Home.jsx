@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import defaultJourney from '../data/journey';
 import { listMySessions } from '../lib/stepSessions';
 import { computeProgress } from '../lib/journeyProgress';
+import { listNotes } from '../lib/studyNotes';
+import StudyNotes from './StudyNotes';
 import './Home.css';
 
 const shortDate = (iso) => {
@@ -21,6 +23,8 @@ const prefersReducedMotion = () =>
 export default function Home({ journey = defaultJourney, nickname, initialDay, onOpenStep, onLogout }) {
   const [progress, setProgress] = useState(null);
   const [active, setActive] = useState(0); // 지금 보고 있는 장 (0 = DAY 1)
+  const [notesOpen, setNotesOpen] = useState(false); // 학습 노트 열기
+  const [noteCount, setNoteCount] = useState(() => listNotes().filter((n) => !n.practiced).length);
   const scroller = useRef(null);
   const wheelLock = useRef(false);
   const placed = useRef(false);
@@ -108,9 +112,14 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
       {/* 맨 위 작은 고정 바 */}
       <header className="hm-bar">
         <span className="hm-bar-name">{nickname}님의 여행</span>
-        <button type="button" className="hm-bar-logout" onClick={onLogout}>
-          로그아웃
-        </button>
+        <span className="hm-bar-right">
+          <button type="button" className="hm-bar-notes" onClick={() => setNotesOpen(true)}>
+            📒 학습 노트{noteCount > 0 && <b className="hm-bar-count">{noteCount}</b>}
+          </button>
+          <button type="button" className="hm-bar-logout" onClick={onLogout}>
+            로그아웃
+          </button>
+        </span>
       </header>
 
       {/* 달력 7장 (세로로 한 장씩) */}
@@ -126,6 +135,15 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
           />
         ))}
       </div>
+
+      {notesOpen && (
+        <StudyNotes
+          onClose={() => {
+            setNotesOpen(false);
+            setNoteCount(listNotes().filter((n) => !n.practiced).length);
+          }}
+        />
+      )}
 
       {/* 오른쪽 가운데 점 7개 */}
       <nav className="hm-dots" aria-label="날짜 이동">
