@@ -42,7 +42,12 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
         나가기
       </button>
       <div className="im-ready-inner">
-        <img className="im-ready-poster" src={scene.media.poster} alt="입국 심사관" />
+        <img
+          className="im-ready-poster"
+          src={scene.media.poster}
+          alt={scene.partner?.name ?? ''}
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
         <p className="im-eyebrow">{scene.chapterLabel}</p>
         <h1 className="im-title">{scene.title}</h1>
         <p className="im-situation">{scene.situation}</p>
@@ -113,7 +118,7 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
             onStart();
           }}
         >
-          준비됐어요, 심사대로 가기
+          {scene.ui?.startLabel ?? '준비됐어요, 시작하기'}
         </button>
       </div>
     </div>

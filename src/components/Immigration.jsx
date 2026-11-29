@@ -6,6 +6,7 @@ import { buildCoaching } from '../lib/coaching';
 import { findUnfinishedSession, createSession, updateSession, hasCompletedStep } from '../lib/stepSessions';
 import { hasProgress } from '../lib/journeyProgress';
 import useSpeechInput from '../hooks/useSpeechInput';
+import { startAmbience, stopAmbience, setAmbienceMode, setAmbienceMuted, isAmbienceMuted } from '../lib/ambience';
 import OfficerVideo from './OfficerVideo';
 import ImmigrationPrep, { VOICE_HELP } from './ImmigrationPrep';
 import { CoachingView, AchievementView } from './ImmigrationReview';
@@ -22,24 +23,43 @@ const TRY_FIRST_MSG = '먼저 스스로 말해 보세요. 천천히 생각해도
 // repeat: 따라 말할 문장이 처음부터 보여서 도움 없음 / choice: 선택지 1단계 / 나머지: 힌트 3단계
 const maxHelp = (turn) => (turn.level === 'repeat' ? 0 : turn.level === 'choice' ? 1 : turn.hints.length);
 
-// 질문별 기록의 빈 틀: [{ id, level, attempts: [{ text, passed }], hintsUsed, helpShownAt }]
-const emptyLogs = (turns) => turns.map((t) => ({ id: t.id, level: t.level, attempts: [], hintsUsed: 0, helpShownAt: null }));
+// 질문별 기록의 빈 틀: [{ id, level, attempts: [{ text, passed }], hintsUsed, helpShownAt, replays(다시 듣기 횟수) }]
+const emptyLogs = (turns) =>
+  turns.map((t) => ({ id: t.id, level: t.level, attempts: [], hintsUsed: 0, helpShownAt: null, replays: 0 }));
 const isPassed = (log) => log.attempts.some((a) => a.passed);
 // 끝난 질문 = 통과했거나, 정해진 횟수만큼 시도해서 자연스럽게 넘어간 질문
 const isTurnDone = (log, maxAttempts) => isPassed(log) || log.attempts.length >= maxAttempts;
+// 포스터 그림 파일이 아직 없으면 그림 자리를 숨겨요
+const hidePoster = (e) => {
+  e.currentTarget.style.display = 'none';
+};
+
+// 장면 데이터에 문구가 없을 때 쓰는 기본 문구
+const DEFAULT_UI = {
+  startLabel: '준비됐어요, 시작하기',
+  listen: '상대방의 말을 들어 보세요',
+  checking: '듣고 있어요…',
+  passTitle: '에피소드 완료! 🎉',
+  stamp: null,
+  callBadge: null,
+};
 
 /**
- * Chapter 1 · Step 1 · 입국 심사
+ * 에피소드 화면 (모든 Step이 이 화면을 함께 써요 — 처음 만든 게 입국 심사라 이름이 Immigration)
  * 준비 → 단계적 대화 → 통과 → 오늘의 코칭 → 재도전 → 오늘의 성취
  * 내용은 src/data 폴더의 장면 데이터에서 가져와요.
  * @param scene         장면 데이터 (기본: 입국 심사)
+ * @param nextLabel     성취 화면의 다음 버튼 문구 (예: "다음: 수하물 찾기")
  * @param startMode     'auto'(멈춘 곳이 있으면 물어보기) | 'resume'(바로 이어하기) | 'replay'(새로 처음부터)
  * @param onExit()      "나가기" → HOME으로
  * @param onNext()      "다음: 수하물 찾기"
  * @param onCompleted() 성취 기록까지 끝났을 때
  */
-export default function Immigration({ scene = defaultScene, startMode = 'auto', onExit, onNext, onCompleted }) {
+export default function Immigration({ scene = defaultScene, startMode = 'auto', nextLabel, onExit, onNext, onCompleted }) {
   const { turns } = scene;
+  const ui = { ...DEFAULT_UI, ...scene.ui };
+  const partnerName = scene.partner?.name ?? '대화 상대';
+  const [ambienceMuted, setAmbienceMutedState] = useState(isAmbienceMuted());
 
   // loading(불러오는 중) | resume(이어하기 질문) | prep(준비) | talk(대화) | done(통과)
   // | coaching(오늘의 코칭 + 재도전) | achievement(오늘의 성취)
@@ -185,8 +205,10 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     addMessage({ from: 'officer', text: line, ...extra });
     setOfficer(video);
     setBusy('speaking');
+    setAmbienceMode('speaking'); // 말하는 동안 배경음은 작게
     await speak(line, { rate: rateRef.current });
     if (isStale(run)) return;
+    setAmbienceMode('normal');
     setOfficer(rest);
     setBusy(null);
   }
@@ -212,7 +234,15 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     setFinished(false);
     setPhase('talk');
     persist('talk');
+    startAmbience(scene.media.ambience); // 장소 배경음 (파일이 없으면 조용히 넘어가요)
     ask(run, fromIndex);
+  }
+
+  // 배경음 끄기/켜기
+  function toggleAmbience() {
+    const next = !ambienceMuted;
+    setAmbienceMuted(next);
+    setAmbienceMutedState(next);
   }
 
   // 질문 기록에서 미션 체크 상태 만들기
@@ -231,7 +261,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     const saved = Array.isArray(row.turns) ? row.turns : [];
     logsRef.current = turns.map((t) => {
       const s = saved.find((x) => x.id === t.id);
-      return { id: t.id, level: t.level, attempts: s?.attempts ?? [], hintsUsed: s?.hintsUsed ?? 0, helpShownAt: s?.helpShownAt ?? null };
+      return { id: t.id, level: t.level, attempts: s?.attempts ?? [], hintsUsed: s?.hintsUsed ?? 0, helpShownAt: s?.helpShownAt ?? null, replays: s?.replays ?? 0 };
     });
     baseRef.current = { utterances: row.utterance_count ?? 0, speakingMs: row.speaking_ms ?? 0 };
     retryRef.current = { count: row.retry_count ?? 0, texts: [], success: false };
@@ -334,12 +364,17 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   async function approve(run) {
     setPhase('done');
     setBusy('passing');
-    setOfficer('pass');
-    await wait(STAMP_DELAY_MS);
-    if (isStale(run)) return;
-    setStamped(true);
-    await wait(1200);
-    if (isStale(run)) return;
+    // 도장 영상(pass)과 도장(ui.stamp)은 있는 장면에서만 (입국 심사)
+    if (scene.media.pass) {
+      setOfficer('pass');
+      await wait(STAMP_DELAY_MS);
+      if (isStale(run)) return;
+    }
+    if (ui.stamp) {
+      setStamped(true);
+      await wait(1200);
+      if (isStale(run)) return;
+    }
     // 마지막 인사는 웃으며 말하고, 다 말한 뒤에도 웃는 얼굴 그대로 (smile 영상이 없으면 talk/idle)
     const smile = scene.media.smile ? 'smile' : null;
     await officerSay(run, scene.closing, {}, { video: smile ?? 'talk', rest: smile ?? 'idle' });
@@ -357,8 +392,8 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     setNotice('');
     addMessage({ from: 'me', text: answer });
 
-    // 심사관이 서류를 보며 확인 (최소 0.8초)
-    setOfficer('check');
+    // 상대가 확인하는 동안 (최소 0.8초) — 서류 확인 영상(check)이 있는 장면만 그 영상으로
+    if (scene.media.check) setOfficer('check');
     setBusy('checking');
     const [{ pass }] = await Promise.all([judgeAnswer(turn, answer), wait(MIN_CHECK_MS)]);
     if (isStale(run)) return;
@@ -473,8 +508,38 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     setDraft(null);
     runRef.current += 1;
     stopSpeaking();
+    stopAmbience();
     mic.cancel();
     onExit?.();
+  }
+
+  // 배경음: 내가 말하는 동안은 멈추고, 대화·통과 장면이 아니면 끄고, 화면을 떠나면 꺼요
+  useEffect(() => {
+    if (mic.listening) setAmbienceMode('listening');
+    else if (busy !== 'speaking') setAmbienceMode('normal');
+  }, [mic.listening]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (phase !== 'talk' && phase !== 'done') stopAmbience();
+  }, [phase]);
+  useEffect(() => () => stopAmbience(), []);
+
+  // 상대가 마지막으로 한 말 (다시 듣기 버튼을 붙일 말풍선)
+  const lastOfficerId = [...messages].reverse().find((m) => m.from === 'officer')?.id;
+
+  // 다시 듣기: 같은 말을 한 번 더 (말하는 영상과 함께). 횟수는 질문별 기록에 남겨요(replays).
+  async function replayLine(text) {
+    if (busy || mic.listening || phase !== 'talk') return;
+    const run = runRef.current;
+    const log = logsRef.current.find((l) => l.id === turns[turnIndex].id);
+    if (log) log.replays = (log.replays ?? 0) + 1;
+    setOfficer('talk');
+    setBusy('speaking');
+    setAmbienceMode('speaking');
+    await speak(text, { rate: rateRef.current });
+    if (isStale(run)) return;
+    setAmbienceMode('normal');
+    setOfficer('idle');
+    setBusy(null);
   }
 
   /* ───────── 불러오는 중 / 이어하기 ───────── */
@@ -485,7 +550,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
           나가기
         </button>
         <div className="im-ready-inner im-resume">
-          <img className="im-ready-poster" src={scene.media.poster} alt="입국 심사관" />
+          <img className="im-ready-poster" src={scene.media.poster} alt={partnerName} onError={hidePoster} />
           <p className="im-eyebrow">{scene.chapterLabel}</p>
           <h1 className="im-title">{scene.title}</h1>
           {phase === 'loading' ? (
@@ -528,6 +593,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
         scene={scene}
         {...achievement}
         rate={rate}
+        nextLabel={nextLabel}
         onNext={onNext}
         onRestart={startOver}
         onExit={exit}
@@ -558,11 +624,12 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   return (
     <div className="im-room">
       <div className="im-stage">
-        <OfficerVideo media={scene.media} state={officer}>
-          {stamped && (
-            <div className="im-stamp" role="img" aria-label="입국 승인 도장">
-              <strong>APPROVED</strong>
-              <small>ENTRY PERMITTED</small>
+        <OfficerVideo media={scene.media} state={officer} partnerName={partnerName} speaking={busy === 'speaking'}>
+          {ui.callBadge && <p className="im-call-badge">{ui.callBadge}</p>}
+          {stamped && ui.stamp && (
+            <div className="im-stamp" role="img" aria-label={`${ui.stamp.top} 도장`}>
+              <strong>{ui.stamp.top}</strong>
+              <small>{ui.stamp.sub}</small>
             </div>
           )}
         </OfficerVideo>
@@ -582,10 +649,22 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
               </div>
             )}
             <p className="im-bubble">{m.text}</p>
+            {/* 상대의 마지막 말은 다시 들을 수 있어요 */}
+            {m.from === 'officer' && m.id === lastOfficerId && phase === 'talk' && (
+              <button
+                type="button"
+                className="im-replay"
+                onClick={() => replayLine(m.text)}
+                disabled={Boolean(busy) || mic.listening}
+                aria-label={`다시 듣기: ${m.text}`}
+              >
+                🔊 다시 듣기
+              </button>
+            )}
           </div>
         ))}
 
-        {busy === 'checking' && <p className="im-checking">심사관이 확인 중…</p>}
+        {busy === 'checking' && <p className="im-checking">{ui.checking}</p>}
 
         {/* 레벨별 도움 (내 차례일 때) */}
         {phase === 'talk' && busy !== 'checking' && (
@@ -648,7 +727,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
                 )
               : notice ||
                 (busy === 'speaking'
-                  ? '심사관의 말을 들어 보세요'
+                  ? ui.listen
                   : waitingForMe && hintsShown === 0 && turn.level !== 'repeat'
                     ? TRY_FIRST_MSG
                     : waitingForMe && !voiceOff
@@ -731,6 +810,18 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
             ) : (
               <span />
             )}
+            <div className="im-footer-right">
+            {scene.media.ambience && (
+              <button
+                type="button"
+                className={`im-sound${ambienceMuted ? ' is-off' : ''}`}
+                onClick={toggleAmbience}
+                aria-pressed={!ambienceMuted}
+                aria-label={ambienceMuted ? '배경음 켜기' : '배경음 끄기'}
+              >
+                {ambienceMuted ? '🔇' : '🔈'} 배경음
+              </button>
+            )}
             <div className="im-rate" role="group" aria-label="말하기 속도">
               {[0.8, 1].map((r) => (
                 <button
@@ -744,6 +835,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
                 </button>
               ))}
             </div>
+            </div>
           </div>
           {memoOpen && memo.trim() && <p className="im-memo-view">{memo}</p>}
         </div>
@@ -753,7 +845,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
       {phase === 'done' && finished && (
         <div className="im-passed">
           <div className="im-pass-card">
-            <p className="im-pass-title">입국 심사 통과! 🛂</p>
+            <p className="im-pass-title">{ui.passTitle}</p>
             <button type="button" className="im-next" onClick={openCoaching}>
               오늘의 코칭 보기
             </button>

@@ -67,7 +67,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
       <div className="rv-inner">
         <p className="rv-eyebrow">{scene.chapterLabel} · {scene.title}</p>
         <h1 className="rv-title">오늘의 코칭</h1>
-        <p className="rv-lead">오늘 심사대에서 한 말을 함께 돌아볼게요.</p>
+        <p className="rv-lead">{scene.ui?.reviewLead ?? '오늘 한 말을 함께 돌아볼게요.'}</p>
 
         {praise && (
           <section className="rv-card rv-card--praise">
@@ -193,7 +193,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
  * @param sentenceCount 오늘 말한 문장 수
  * @param longestWords  가장 길게 말한 문장의 단어 수
  */
-export function AchievementView({ scene, missions, expressions, sentenceCount, longestWords, rate, onNext, onRestart, onExit }) {
+export function AchievementView({ scene, missions, expressions, sentenceCount, longestWords, rate, nextLabel, onNext, onRestart, onExit }) {
   // 스탬프 날짜 (화면에 들어올 때 한 번만)
   const [today] = useState(() =>
     new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase()
@@ -260,7 +260,7 @@ export function AchievementView({ scene, missions, expressions, sentenceCount, l
         </section>
 
         <button type="button" className="rv-primary" onClick={onNext}>
-          다음: 수하물 찾기
+          {nextLabel ?? 'HOME으로'}
         </button>
         <button type="button" className="rv-text-btn" onClick={onRestart}>
           처음부터 다시

@@ -34,7 +34,7 @@ function pickPraise(scene, logs) {
 
   const detail =
     best.words >= 4
-      ? '문장으로 끝까지 말해서 심사관이 바로 이해할 수 있었어요.'
+      ? '문장으로 끝까지 말해서 상대방이 바로 이해할 수 있었어요.'
       : '꼭 필요한 핵심 단어를 정확하게 짚었어요.';
   return {
     turnId: best.turn.id,
@@ -58,7 +58,7 @@ function pickImprovement(scene, logs, praiseTurnId) {
   let message;
   if (pick) {
     if (pick.passed === undefined) {
-      message = '이 질문은 표현이 조금 낯설었을 거예요. 이렇게 말하면 심사관이 바로 알아들어요.';
+      message = '이 질문은 표현이 조금 낯설었을 거예요. 이렇게 말하면 상대방이 바로 알아들어요.';
     } else if (pick.log.hintsUsed > 0 && !pick.short) {
       message = '힌트를 보며 끝까지 대답했어요. 이 문장을 통째로 익혀 두면 다음엔 힌트 없이도 말할 수 있어요.';
     } else {

@@ -535,6 +535,90 @@
   cursor: pointer;
 }
 
+/* 상대의 마지막 말 다시 듣기 */
+.im-replay {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 4px 10px;
+  border: 1px solid #d5deec;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f4275;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.im-replay:disabled { opacity: 0.4; cursor: default; }
+
+/* 영상 대신: 사진 장면 / 영상 준비 중 자리 표시 */
+.im-video--photo { background: #111; }
+.im-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.im-call-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(5, 12, 28, 0.6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.im-video-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(160deg, #1f4275 0%, #0b1d3a 100%);
+  color: #fff;
+}
+.im-video-placeholder-icon { font-size: 34px; }
+.im-video-placeholder-name { margin: 4px 0 0; font-size: 18px; font-weight: 800; }
+.im-video-placeholder-note { margin: 0; font-size: 12.5px; opacity: 0.7; }
+.im-speaking-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(5, 12, 28, 0.55);
+  transform: translateX(-50%);
+}
+.im-speaking-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: im-dot 0.9s ease-in-out infinite;
+}
+.im-speaking-dots i:nth-child(2) { animation-delay: 0.15s; }
+.im-speaking-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes im-dot { 50% { transform: translateY(-4px); opacity: 0.5; } }
+
+/* 하단 오른쪽: 배경음 · 말하기 속도 */
+.im-footer-right { display: flex; align-items: center; gap: 6px; }
+.im-sound {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--navy);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.im-sound.is-off { color: #9aa1ad; }
+
 /* "동작 줄이기" 설정: 도장은 애니메이션 없이 바로, 다른 움직임도 최소로 */
 @media (prefers-reduced-motion: reduce) {
   .im-stamp,

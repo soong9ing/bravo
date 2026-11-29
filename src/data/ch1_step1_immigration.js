@@ -29,6 +29,19 @@ const scene = {
   title: '입국 심사',
   situation: '긴 비행 끝에 샌프란시스코에 도착했어요. 입국 심사관의 질문에 영어로 대답해 보세요.',
 
+  // 대화 상대 (voice: scripts/voices.config.json 의 목소리 이름)
+  partner: { name: '입국 심사관', voice: 'officer' },
+
+  // 화면에 보이는 문구
+  ui: {
+    startLabel: '준비됐어요, 심사대로 가기',
+    listen: '심사관의 말을 들어 보세요',
+    checking: '심사관이 확인 중…',
+    passTitle: '입국 심사 통과! 🛂',
+    reviewLead: '오늘 심사대에서 한 말을 함께 돌아볼게요.',
+    stamp: { top: 'APPROVED', sub: 'ENTRY PERMITTED' }, // 통과할 때 영상 위에 찍히는 도장
+  },
+
   // 심사관 영상 (public 폴더 기준 경로, 960x720)
   media: {
     poster: '/scenes/immigration/officer-poster.jpg',
@@ -37,6 +50,7 @@ const scene = {
     check: '/scenes/immigration/officer-check.mp4', // 서류 확인 (1번)
     pass: '/scenes/immigration/officer-pass.mp4', // 도장 찍기 (1번)
     smile: '/scenes/immigration/officer-smile.mp4', // 웃으며 말하기 (통과 후 마지막 인사, 반복)
+    ambience: '/audio/ambience/immigration.mp3', // 배경음 (공항 웅성거림)
   },
 
   // 준비 단계: 핵심 표현

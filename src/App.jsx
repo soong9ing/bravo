@@ -8,11 +8,30 @@ import FlightPrologue from './components/FlightPrologue'
 import Arrival from './components/Arrival'
 import Home from './components/Home'
 import Immigration from './components/Immigration'
+import immigrationScene from './data/ch1_step1_immigration'
+import baggageScene from './data/ch1_step2_baggage'
+import taxiScene from './data/ch1_step3_taxi'
+import hotelScene from './data/ch1_step4_hotel'
+import roomScene from './data/ch1_step5_room'
 import { hasCompletedStep } from './lib/stepSessions'
 
-// 만들어진 Step 화면들 (Step id → 화면). 새 Step을 만들면 여기에 추가해요.
-const STEP_SCREENS = {
-  ch1_step1_immigration: Immigration,
+// 만들어진 Step들 (Step id → 장면 데이터). 모든 Step은 같은 에피소드 화면(Immigration)을 써요.
+// 새 Step을 만들면 src/data 에 장면 파일을 만들고 여기에 추가해요.
+const STEP_SCENES = {
+  ch1_step1_immigration: immigrationScene,
+  ch1_step2_baggage: baggageScene,
+  ch1_step3_taxi: taxiScene,
+  ch1_step4_hotel: hotelScene,
+  ch1_step5_room: roomScene,
+}
+
+// 같은 날의 다음 Step 이름 (성취 화면의 "다음: ○○" 버튼)
+function nextLabelOf(stepId) {
+  const day = journey.days.find((d) => d.steps.some((s) => s.id === stepId))
+  if (!day) return undefined
+  const i = day.steps.findIndex((s) => s.id === stepId)
+  const next = day.steps[i + 1]
+  return next ? `다음: ${next.title}` : `DAY ${day.day} 완주! 여권 보러 가기`
 }
 
 // HOME 버튼 → Step 화면의 시작 방식
@@ -141,8 +160,8 @@ function App() {
 
     if (traveler.stage === 'step') {
       const { id, mode, key } = traveler.step
-      const StepScreen = STEP_SCREENS[id]
-      if (!StepScreen) {
+      const scene = STEP_SCENES[id]
+      if (!scene) {
         // 아직 만들지 않은 Step: 여권이 열렸으면 HOME, 아니면 도착 화면
         if (!traveler.passportOpen)
           return (
@@ -151,8 +170,10 @@ function App() {
         return home(dayOfStep(id))
       }
       return (
-        <StepScreen
+        <Immigration
           key={key}
+          scene={scene}
+          nextLabel={nextLabelOf(id)}
           startMode={START_MODES[mode] ?? 'auto'}
           onExit={() => goHome(dayOfStep(id))} // 나가기 → 여권 (입국 심사 전이면 도착 화면)
           onNext={() => goHome(dayOfStep(id))} // 다음 → 여권에서 그날 면을 펼친 채로

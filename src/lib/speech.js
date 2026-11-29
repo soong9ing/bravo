@@ -1,13 +1,83 @@
 // ═══════════════════════════════════════════════════════════════
 // 음성 — 말하기(TTS)와 듣기(음성 인식)를 이 파일 하나에 모았어요.
-// 지금은 브라우저 내장 기능을 쓰고, 나중에 AI 음성으로 바꿀 때는
-// 이 파일 안쪽만 바꾸면 돼요. 화면 코드는 아래 함수들만 써요:
+//
+// 말하기 순서
+//   1) 미리 만든 AI 음성 파일(public/voices/manifest.json에 있는 문장)이 있으면 그걸 틀어요
+//      → 파일은 scripts/make-voices.mjs 로 ElevenLabs에서 한 번에 만들어요
+//   2) 없으면 브라우저 내장 음성(기계 목소리)으로 읽어요
+//
+// 화면 코드는 아래 함수들만 써요:
 //
 //   speak(text, { rate })      → 다 읽으면 끝나는 Promise
 //   stopSpeaking()
 //   isRecognitionSupported()   → 음성 인식을 쓸 수 있는지
 //   createListener({...})      → { start(), stop() → Promise<{ text, confidence }>, abort() }
 // ═══════════════════════════════════════════════════════════════
+
+/* ───────────────── 미리 만든 AI 음성 파일 ───────────────── */
+
+const isBrowser = typeof window !== 'undefined';
+const VOICE_MANIFEST = '/voices/manifest.json'; // { "문장": "/voices/…/파일.mp3" }
+// 모범 문장·핵심 표현(coach 목소리)은 학습자가 따라 할 문장이라 아주 살짝 느리게 (0.9배)
+const COACH_RATE = 0.9;
+const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
+let manifestPromise;
+function loadManifest() {
+  if (!isBrowser) return Promise.resolve({});
+  manifestPromise ??= fetch(VOICE_MANIFEST, { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return manifestPromise;
+}
+if (isBrowser) loadManifest(); // 앱이 열리면 미리 받아 둬요
+
+const voicePlayer = isBrowser && typeof Audio !== 'undefined' ? new Audio() : null;
+if (voicePlayer) {
+  voicePlayer.preload = 'auto';
+  // 아이폰은 처음 한 번 화면을 터치할 때 소리를 "잠금 해제"해야 나중에 자동으로 틀 수 있어요
+  const unlock = () => {
+    voicePlayer.muted = true;
+    voicePlayer.src = SILENT;
+    voicePlayer
+      .play()
+      .catch(() => {})
+      .finally(() => {
+        voicePlayer.pause();
+        voicePlayer.muted = false;
+      });
+  };
+  window.addEventListener('pointerdown', unlock, { once: true, capture: true });
+}
+
+let stopVoiceFile = null; // 지금 틀고 있는 음성 파일 멈추기
+
+// 음성 파일 하나를 끝까지 틀어요 (실패하면 reject → 기계 음성으로)
+function playVoiceFile(url, rate) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(safety);
+      voicePlayer.onended = null;
+      voicePlayer.onerror = null;
+      stopVoiceFile = null;
+      ok ? resolve() : reject(new Error('voice file failed'));
+    };
+    const safety = setTimeout(() => finish(true), 20000); // 끝났다는 신호가 안 와도 20초 뒤엔 넘어가요
+    stopVoiceFile = () => {
+      voicePlayer.pause();
+      finish(true);
+    };
+    voicePlayer.onended = () => finish(true);
+    voicePlayer.onerror = () => finish(false);
+    voicePlayer.src = url;
+    voicePlayer.playbackRate = rate;
+    voicePlayer.preservesPitch = true; // 천천히(0.8x) 틀어도 목소리 높이는 그대로
+    voicePlayer.play().catch(() => finish(false));
+  });
+}
 
 /* ───────────────── 말하기 (Text-to-Speech) ───────────────── */
 
@@ -48,6 +118,22 @@ const fallbackDuration = (text, rate = 1) => Math.max(1200, (text.length * 65) /
  * @param {{ rate?: number }} options rate: 1 = 보통, 0.8 = 천천히
  */
 export async function speak(text, { rate = 1 } = {}) {
+  // 1) 미리 만든 AI 음성 파일이 있으면 그걸로
+  if (voicePlayer) {
+    const manifest = await loadManifest();
+    const url = manifest[text.trim()];
+    if (url) {
+      synth?.cancel();
+      try {
+        await playVoiceFile(url, url.includes('/coach-') ? rate * COACH_RATE : rate);
+        return;
+      } catch {
+        // 파일을 못 틀면 아래 기계 음성으로
+      }
+    }
+  }
+
+  // 2) 브라우저 내장 음성
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
     await wait(fallbackDuration(text, rate));
     return;
@@ -85,6 +171,7 @@ export async function speak(text, { rate = 1 } = {}) {
 /** 읽고 있던 음성을 멈춰요 (화면을 나갈 때 등) */
 export function stopSpeaking() {
   synth?.cancel();
+  stopVoiceFile?.();
 }
 
 /* ───────────────── 듣기 (Speech Recognition) ───────────────── */
