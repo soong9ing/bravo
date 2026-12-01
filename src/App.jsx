@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { startAppSession, endAppSession, logEvent } from './lib/events'
+import { CONSENT_VERSION, hasConsented } from './lib/consent'
+import ResearchConsent from './components/ResearchConsent'
 import { supabase } from './lib/supabase'
 import { preloadPrologueImages } from './lib/prologueAssets'
 import journey from './data/journey'
@@ -64,12 +67,13 @@ function App() {
 
   const userId = session?.user?.id
 
+
   // 로그인하면 profiles 테이블에서 닉네임과 프롤로그를 본 시간, 그리고 입국 심사를 끝냈는지 가져와요
   useEffect(() => {
     if (!userId) return
     let cancelled = false
     Promise.all([
-      supabase.from('profiles').select('nickname, prologue_seen_at').eq('id', userId).single(),
+      supabase.from('profiles').select('*').eq('id', userId).single(), // 닉네임 · 프롤로그 · 연구 동의
       hasCompletedStep(FIRST_STEP),
     ]).then(([{ data, error }, immigrationDone]) => {
       if (cancelled) return
@@ -94,6 +98,34 @@ function App() {
   }, [stage])
 
   const setStage = (stage) => setTraveler((t) => ({ ...t, stage }))
+
+  // 연구 참여 동의 (동의한 뒤에만 사용 기록을 남겨요)
+  const consented = Boolean(traveler && traveler.userId === userId && hasConsented(traveler.profile))
+  const [consentError, setConsentError] = useState('')
+  useEffect(() => {
+    if (userId && consented) startAppSession(userId)
+  }, [userId, consented])
+
+  async function saveConsent(patch) {
+    const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
+    if (error) {
+      console.error('연구 동의 저장 실패:', error.message)
+      setConsentError('동의를 저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.')
+      return false
+    }
+    setConsentError('')
+    setTraveler((t) => ({ ...t, profile: { ...t.profile, ...patch } }))
+    return true
+  }
+  const agreeConsent = () =>
+    saveConsent({ consent_at: new Date().toISOString(), consent_version: CONSENT_VERSION, consent_withdrawn_at: null })
+
+  // MY PAGE에서 동의 철회: 기록을 멈추고 동의 화면으로
+  async function withdrawConsent() {
+    logEvent('consent_withdraw')
+    await endAppSession()
+    await saveConsent({ consent_withdrawn_at: new Date().toISOString() })
+  }
 
   // Step 화면 열기 (mode: 'start' | 'resume' | 'replay')
   // key를 매번 바꿔서, 같은 Step을 다시 열어도 화면이 새로 시작되게 해요
@@ -126,6 +158,7 @@ function App() {
   // 로그아웃하면 로그인 화면이 나오게
   async function handleLogout() {
     setScreen('login')
+    await endAppSession() // 남은 기록 보내기
     await supabase.auth.signOut()
   }
 
@@ -138,6 +171,12 @@ function App() {
 
     const nickname = traveler.profile?.nickname ?? session.user.user_metadata?.nickname ?? '여행자'
 
+    // 연구 참여에 동의하기 전에는 여행을 시작하지 않아요
+    if (!consented)
+      return (
+        <ResearchConsent nickname={nickname} onAgree={agreeConsent} onDecline={handleLogout} error={consentError} />
+      )
+
     if (traveler.stage === 'flight') return <FlightPrologue onFinish={goToArrival} />
     // 프롤로그를 처음 본 날: 도착 화면 → 입국 심사
     if (traveler.stage === 'arrival')
@@ -146,7 +185,7 @@ function App() {
       )
 
     const home = (day) => (
-      <Home nickname={nickname} initialDay={day} onOpenStep={openStep} onLogout={handleLogout} />
+      <Home nickname={nickname} initialDay={day} onOpenStep={openStep} onLogout={handleLogout} onWithdraw={withdrawConsent} />
     )
 
     // 여권은 입국 심사를 끝낸 뒤에만 (혹시 다른 길로 와도 도착 화면을 보여줘요)

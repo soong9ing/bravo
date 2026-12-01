@@ -24,15 +24,29 @@ export function listNotes() {
   return read();
 }
 
+// 대화 장면 → 노트의 장소 분류
+import { logEvent } from './events';
+
+const STEP_CATEGORY = {
+  ch1_step1_immigration: 'airport',
+  ch1_step2_baggage: 'airport',
+  ch1_step3_taxi: 'taxi',
+  ch1_step4_hotel: 'hotel',
+  ch1_step5_room: 'hotel',
+};
+export const categoryOf = (note) => note.category ?? STEP_CATEGORY[note.stepId] ?? 'talk';
+
 /**
  * 문장 하나 저장 (같은 문장은 한 번만)
- * @param note { sentence, stepId, place, situation, question, questionKo, partnerName }
- *   place 예: "CHAPTER 1 · STEP 2 · 수하물 찾기" / situation: 상황 설명(한국어) / question: 상대가 한 질문
+ * kind: 'retry' (대화 중 말할 수 없어서 저장) | 'tip' (앵보의 방에서 저장한 표현)
+ * retry: { sentence, stepId, place, situation, question, questionKo, partnerName }
+ * tip:   { sentence, ko, when, category }
  */
-export function addNote({ sentence, stepId, place, situation = '', question = '', questionKo = '', partnerName = '' }) {
+export function addNote({ kind = 'retry', sentence, stepId, place = '', situation = '', question = '', questionKo = '', partnerName = '', ko = '', when = '', category }) {
   const list = read().filter((n) => n.sentence !== sentence);
   list.unshift({
     id: `${Date.now()}`,
+    kind,
     sentence,
     stepId,
     place,
@@ -40,18 +54,31 @@ export function addNote({ sentence, stepId, place, situation = '', question = ''
     question,
     questionKo,
     partnerName,
+    ko,
+    when,
+    category: category ?? STEP_CATEGORY[stepId] ?? 'talk',
     savedAt: new Date().toISOString(),
     practiced: false,
   });
   write(list);
+  logEvent('note_save', { kind, stepId, category: category ?? STEP_CATEGORY[stepId] ?? 'talk', sentence });
+}
+
+/** 이미 저장한 문장인지 */
+export function hasNote(sentence) {
+  return read().some((n) => n.sentence === sentence);
 }
 
 /** 연습을 마친 문장 표시 */
 export function markPracticed(id) {
+  const note = read().find((n) => n.id === id);
   write(read().map((n) => (n.id === id ? { ...n, practiced: true } : n)));
+  logEvent('note_practiced', { kind: note?.kind ?? 'retry', sentence: note?.sentence });
 }
 
 /** 노트에서 지우기 */
 export function removeNote(id) {
+  const note = read().find((n) => n.id === id);
   write(read().filter((n) => n.id !== id));
+  logEvent('note_delete', { kind: note?.kind ?? 'retry', practiced: Boolean(note?.practiced) });
 }

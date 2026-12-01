@@ -1,0 +1,86 @@
+/* ═════════ MY PAGE ═════════ */
+.mp-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--tab-h, 62px);
+  z-index: 45;
+  overflow-y: auto;
+  background: #f6f8fb;
+  color: #0b1d3a;
+  font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.mp-page * { box-sizing: border-box; }
+.mp-page p, .mp-page h2, .mp-page h3, .mp-page ul { margin: 0; }
+.mp-inner { max-width: 480px; margin: 0 auto; padding: 20px 16px 28px; }
+.mp-title { font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
+
+.mp-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1d3a 0%, #1f4275 100%);
+  color: #fff;
+}
+.mp-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #e8553d;
+  font-size: 22px;
+  font-weight: 800;
+}
+.mp-name { font-size: 18px; font-weight: 800; }
+.mp-sub { margin-top: 2px !important; color: rgba(255, 255, 255, 0.7); font-size: 12.5px; font-weight: 600; }
+
+.mp-section { margin: 24px 0 10px !important; color: #6b7486; font-size: 12.5px; font-weight: 800; }
+.mp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; list-style: none; }
+.mp-stat { padding: 14px 8px; border: 1px solid #e3e8f0; border-radius: 14px; background: #fff; text-align: center; }
+.mp-stat-value { font-size: 22px; font-weight: 800; }
+.mp-stat-value span { color: #9aa3b2; font-size: 13px; font-weight: 700; }
+.mp-stat-label { margin-top: 4px !important; color: #6b7486; font-size: 11.5px; font-weight: 700; }
+
+.mp-menu { overflow: hidden; border: 1px solid #e3e8f0; border-radius: 14px; background: #fff; }
+.mp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 16px;
+  border: none;
+  background: none;
+  color: #0b1d3a;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.mp-row + .mp-row { border-top: 1px solid #eef1f5; }
+.mp-row:disabled { cursor: default; }
+.mp-row-sub { color: #9aa3b2; font-size: 12.5px; font-weight: 600; }
+.mp-row--logout { color: #e8553d; }
+
+/* 연구 참여 안내 시트 */
+.mp-dim { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 12, 26, 0.6); }
+.mp-sheet { display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 86dvh; padding: 18px 16px 20px; border-radius: 20px 20px 0 0; background: #fff; }
+.mp-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.mp-sheet-title { font-size: 17px; font-weight: 800; }
+.mp-sheet-close { width: 32px; height: 32px; border: none; border-radius: 50%; background: #eef1f5; color: #0b1d3a; font-size: 13px; cursor: pointer; }
+.mp-sheet-body { overflow-y: auto; margin-top: 12px; padding: 0 14px; border-radius: 14px; background: #f6f8fb; }
+.mp-sheet-sec { padding: 12px 0; }
+.mp-sheet-sec + .mp-sheet-sec { border-top: 1px solid #e3e8f0; }
+.mp-sheet-h { font-size: 13.5px; font-weight: 800; }
+.mp-sheet-p { margin-top: 4px !important; color: #3d4a5e; font-size: 12.5px; line-height: 1.6; white-space: pre-line; word-break: keep-all; }
+.mp-withdraw { margin-top: 14px; padding: 8px; border: none; background: none; color: #8a93a3; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.mp-withdraw-box { margin-top: 14px; padding: 14px; border-radius: 14px; background: #fdf1ee; }
+.mp-withdraw-box p { color: #3d4a5e; font-size: 13px; line-height: 1.55; word-break: keep-all; }
+.mp-withdraw-actions { display: flex; gap: 8px; margin-top: 12px; }
+.mp-btn { flex: 1; padding: 11px; border: 1px solid #d5deec; border-radius: 12px; background: #fff; color: #0b1d3a; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.mp-btn.is-danger { border-color: #e8553d; background: #e8553d; color: #fff; }

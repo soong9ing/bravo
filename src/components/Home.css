@@ -8,6 +8,7 @@
   --gray: #7a8290;
   --line: #e3e8f0;
   --wall: #e9f0f9;
+  --tab-h: calc(62px + env(safe-area-inset-bottom, 0px)); /* 아래 탭 바 높이 */
   position: fixed;
   inset: 0;
   background: linear-gradient(180deg, #0b1d3a 0%, #1f4275 70%, #3a5a8c 100%); /* 가입·준비 화면과 같은 밤하늘 남색 */
@@ -15,6 +16,11 @@
   color: #1f2a44;
 }
 .hm-root * { box-sizing: border-box; }
+/* 탭마다 뒷 배경을 그 화면 색에 맞춰요 (탭 바 둥근 모서리 뒤로 남색이 비치지 않게) */
+.hm-root.is-tab-angbo { background: #fff; }
+.hm-root.is-tab-note,
+.hm-root.is-tab-growth,
+.hm-root.is-tab-my { background: #f6f8fb; }
 .hm-root p, .hm-root h2, .hm-root ol { margin: 0; }
 
 /* ── 맨 위 고정 바 (투명, 달력을 가리지 않게) ── */
@@ -32,73 +38,41 @@
 }
 .hm-bar > * { pointer-events: auto; }
 .hm-bar-name { font-size: 13px; font-weight: 800; color: #fff; }
-.hm-bar-right { display: flex; align-items: center; gap: 6px; }
-.hm-bar-notes {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.hm-bar-count {
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: #e8553d;
-  color: #fff;
-  font-size: 10.5px;
-  line-height: 16px;
-  text-align: center;
-}
-.hm-bar-logout {
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.85);
-  font: inherit;
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-/* ── 달력 7장: 세로로 한 장씩 딱 맞게 ── */
+/* ── 여권 7장: 옆으로 한 장씩 넘기기 ── */
 .hm-pages {
   position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
+  inset: 0 0 var(--tab-h);
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 .hm-pages::-webkit-scrollbar { display: none; }
 .hm-page {
-  height: 100dvh;
+  flex: 0 0 100%;
+  height: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always; /* 빠르게 넘겨도 한 장씩 */
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 30px;
+  padding: 20px 0 24px;
+  perspective: 1400px;
 }
 
-/* ── 오른쪽 가운데 점 7개 ── */
+/* ── 아래 가운데 점 7개 ── */
 .hm-dots {
   position: fixed;
-  top: 50%;
-  right: 8px;
+  left: 50%;
+  bottom: calc(var(--tab-h) + 2px);
   z-index: 10;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  transform: translateY(-50%);
+  gap: 2px;
+  transform: translateX(-50%);
 }
+
 .hm-dot {
   position: relative;
   width: 18px;
@@ -106,7 +80,7 @@
   padding: 0;
   border: none;
   background: none;
-  cursor: pointer;
+  cursor: default;
 }
 .hm-dot::after {
   content: '';
@@ -125,7 +99,7 @@
   display: flex;
   flex-direction: column;
   width: min(88vw, 400px);
-  height: min(calc(100dvh - 90px), 680px); /* 모든 면이 같은 크기 */
+  height: min(calc(100dvh - 100px - var(--tab-h)), 680px); /* 모든 면이 같은 크기 */
   padding: clamp(14px, 2.4dvh, 22px) clamp(16px, 5vw, 24px) clamp(12px, 2dvh, 18px);
   border-radius: 16px;
   background-color: #fff;
@@ -135,11 +109,14 @@
     repeating-linear-gradient(135deg, rgba(31, 66, 117, 0.025) 0 1px, transparent 1px 7px);
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
   overflow: hidden;
-  transform: translateY(14px) scale(0.98);
+  transform: scale(0.96);
   opacity: 0.8;
   transition: transform 0.5s ease, opacity 0.5s ease;
 }
 .hm-pass.is-active { transform: none; opacity: 1; }
+/* 넘기는 중인 옆 장: 책장이 접히듯 살짝 기울어져 보여요 */
+.hm-pass.is-next { transform-origin: left center; transform: rotateY(-14deg) scale(0.96); }
+.hm-pass.is-prev { transform-origin: right center; transform: rotateY(14deg) scale(0.96); }
 /* 왼쪽 제본선 */
 .hm-pass::before {
   content: '';
@@ -359,7 +336,66 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-pass { transition: none; transform: none; opacity: 1; }
+  .hm-pass, .hm-pass.is-next, .hm-pass.is-prev { transition: none; transform: none; opacity: 1; }
   .hm-stampmark, .hm-daystamp { animation: none; }
   .hm-pages { scroll-behavior: auto; }
+}
+
+/* ── 아래 탭 바 ── */
+.hm-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  display: flex;
+  max-width: 480px;
+  height: var(--tab-h);
+  margin: 0 auto;
+  padding: 0 6px env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid #e3e8f0;
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  box-shadow: 0 -6px 20px rgba(11, 29, 58, 0.12);
+}
+.hm-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: none;
+  color: #9aa3b2;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-tab.is-on { color: var(--navy); }
+.hm-tab-icon { position: relative; display: flex; }
+.hm-tab-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; }
+.hm-tab.is-on .hm-tab-label::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: 3px auto 0;
+  border-radius: 50%;
+  background: var(--red);
+}
+.hm-tab-count {
+  position: absolute;
+  top: -4px;
+  right: -9px;
+  min-width: 16px;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  line-height: 13px;
+  text-align: center;
+  box-sizing: content-box;
 }

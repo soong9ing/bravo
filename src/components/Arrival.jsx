@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { ANGBO, ANGBO_INTRO, preloadAngbo } from '../lib/angbo';
 import './Arrival.css';
 
 /**
@@ -8,6 +10,41 @@ import './Arrival.css';
  * @param onLogout() "로그아웃" 클릭 시 호출
  */
 export default function Arrival({ nickname, immigrationDone, onNext, onLogout }) {
+  // 처음 도착했을 때는 앵보가 한 줄씩 인사하며 앱 사용법을 알려 줘요 (입국 심사를 마친 뒤엔 바로 버튼)
+  const [line, setLine] = useState(immigrationDone ? ANGBO_INTRO.length : 0);
+  const introDone = line >= ANGBO_INTRO.length;
+  const current = ANGBO_INTRO[Math.min(line, ANGBO_INTRO.length - 1)];
+  useEffect(() => preloadAngbo(), []);
+
+  // ① 앵보 소개: 앵보 + 말풍선 + 건너뛰기만
+  if (!introDone) {
+    return (
+      <div className="arr-screen">
+        <div className="arr-content arr-intro">
+          <div className="arr-angbo">
+            <button
+              type="button"
+              key={line}
+              className="arr-bubble"
+              onClick={() => setLine((n) => n + 1)}
+              aria-label={`${current.text} (눌러서 다음)`}
+            >
+              <span className="arr-bubble-text">{current.text}</span>
+              <span className="arr-bubble-next">
+                {line + 1} / {ANGBO_INTRO.length} · {line === ANGBO_INTRO.length - 1 ? '좋아!' : '다음 ▶'}
+              </span>
+            </button>
+            <img className="arr-angbo-img" src={ANGBO[current.face]} alt="앵보" draggable="false" />
+          </div>
+          <button type="button" className="arr-skip" onClick={() => setLine(ANGBO_INTRO.length)}>
+            건너뛰기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ② 소개가 끝나면 원래 도착 화면
   return (
     <div className="arr-screen">
       <div className="arr-sun" aria-hidden="true" />

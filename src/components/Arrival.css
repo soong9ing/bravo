@@ -86,6 +86,57 @@
   box-shadow: none;
 }
 
+/* 앵보 + 말풍선 */
+.arr-angbo { display: flex; flex-direction: column; align-items: center; }
+.arr-bubble {
+  position: relative;
+  max-width: 300px;
+  padding: 14px 18px 10px;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  color: #0b1d3a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(11, 29, 58, 0.14);
+  animation: arr-pop 0.35s ease both;
+}
+.arr-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -9px;
+  border: 9px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+}
+.arr-bubble-text { display: block; font-size: 15px; font-weight: 700; line-height: 1.5; word-break: keep-all; white-space: pre-line; /* \n에서 줄바꿈 */ }
+.arr-bubble-next { display: block; margin-top: 6px; color: #e8553d; font-size: 12px; font-weight: 800; text-align: right; }
+@keyframes arr-pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.arr-angbo-img {
+  width: 170px;
+  height: 170px;
+  margin-top: 12px;
+  object-fit: contain;
+  animation: arr-bob 2.4s ease-in-out infinite;
+}
+@keyframes arr-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.arr-skip {
+  display: block;
+  margin: 14px auto 0;
+  border: none;
+  background: none;
+  color: #3d4a63;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arr-content { animation: none; }
+  .arr-angbo-img, .arr-bubble { animation: none; }
 }

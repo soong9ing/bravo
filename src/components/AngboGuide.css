@@ -1,0 +1,77 @@
+/* ───────── 앵보 앱 가이드 (처음 한 번) ───────── */
+.ag-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.ag-block { position: absolute; inset: 0; cursor: pointer; }
+
+/* 버튼만 밝게: 바깥은 어둡게 덮어요 */
+.ag-spot {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(11, 29, 58, 0.6);
+  outline: 3px solid #ffc754;
+  pointer-events: none;
+}
+/* 위치를 재는 동안: 화면은 어둡게, 노란 테두리는 숨김 */
+.ag-spot.is-measuring { outline-color: transparent; }
+
+/* 앵보 + 말풍선 */
+.ag-card {
+  position: fixed;
+  left: 50%;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  width: min(370px, calc(100vw - 16px));
+  margin-left: calc(min(370px, calc(100vw - 16px)) / -2);
+  animation: ag-in 0.3s ease both;
+}
+.ag-card.is-above { flex-direction: row; }
+@keyframes ag-in { from { opacity: 0; } to { opacity: 1; } } /* 제자리에서 나타나요 */
+
+.ag-angbo {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+}
+.ag-bubble {
+  flex: 1;
+  padding: 13px 12px 10px;
+  border-radius: 18px 18px 18px 6px;
+  background: #fff;
+  color: #0b1d3a;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.ag-text { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; white-space: pre-line; /* \n에서 줄바꿈 */ }
+.ag-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.ag-skip {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #6b7486;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ag-count { margin-left: auto; color: #6b7486; font-size: 11.5px; font-weight: 700; }
+.ag-next {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 999px;
+  background: #e8553d;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-card { animation: none; }
+}

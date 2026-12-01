@@ -6,8 +6,11 @@ import { buildCoaching } from '../lib/coaching';
 import { findUnfinishedSession, createSession, updateSession, hasCompletedStep } from '../lib/stepSessions';
 import { hasProgress } from '../lib/journeyProgress';
 import useSpeechInput from '../hooks/useSpeechInput';
+import { recordVoice } from '../lib/growth';
+import { logEvent } from '../lib/events';
 import { startAmbience, stopAmbience, setAmbienceMode, setAmbienceMuted, isAmbienceMuted } from '../lib/ambience';
 import OfficerVideo from './OfficerVideo';
+import AngboGuide, { TALK_GUIDE } from './AngboGuide';
 import ImmigrationPrep, { VOICE_HELP } from './ImmigrationPrep';
 import { CoachingView, AchievementView } from './ImmigrationReview';
 import './Immigration.css';
@@ -107,7 +110,22 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
 
   // 발화 기록 (마이크를 누르고 있던 시간·횟수 등)
   const record = useRef({ sceneId: scene.id, startedAt: null, talkStartedAt: null, finishedAt: null, utterances: [] });
-  const logUtterance = (entry) => record.current.utterances.push({ at: Date.now(), ...entry });
+  const logUtterance = (entry) => {
+    record.current.utterances.push({ at: Date.now(), ...entry });
+    if (entry.mode === 'voice') recordVoice(entry); // GROWTH: 발음·유창성
+    // 연구용 사용 기록: 말하기 한 번 (voice: 마이크 · redo: 다시 말하기 · edit: 키보드로 고치기)
+    logEvent('utterance', {
+      stepId: scene.id,
+      sessionRow: sessionIdRef.current,
+      phase: entry.phase,
+      turnId: entry.turnId,
+      mode: entry.mode,
+      text: entry.text,
+      original: entry.original,
+      durationMs: entry.durationMs,
+      confidence: entry.confidence,
+    });
+  };
 
   // ── 저장(Supabase step_sessions)에 쓰는 값들 ──
   const sessionIdRef = useRef(null);
@@ -115,6 +133,13 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   const baseRef = useRef({ utterances: 0, speakingMs: 0 }); // 이어하기 전 세션에서 이미 쌓인 값
   const retryRef = useRef({ count: 0, texts: [], success: false }); // 재도전 기록
   const memoRef = useRef('');
+  // 연구용 사용 기록: 에피소드를 열고 나간 때 (준비 시간 = 이 시각 ~ stage 'talk')
+  useEffect(() => {
+    logEvent('episode_open', { stepId: scene.id, startMode });
+    return () => logEvent('episode_leave', { stepId: scene.id, sessionRow: sessionIdRef.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     memoRef.current = memo;
   }, [memo]);
@@ -131,6 +156,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   // 단계가 바뀔 때마다 지금까지의 기록을 저장
   function persist(lastStage, extra = {}) {
     const logs = logsRef.current;
+    logEvent('episode', { stepId: scene.id, sessionRow: sessionIdRef.current, stage: lastStage, done: Boolean(extra.completed_at) });
     updateSession(sessionIdRef.current, {
       last_stage: lastStage,
       memo: memoRef.current,
@@ -668,6 +694,8 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
 
   return (
     <div className="im-room">
+      {/* 처음 대화할 때 앵보가 버튼을 하나씩 알려 줘요 (내 차례가 됐을 때) */}
+      <AngboGuide id="talk" steps={TALK_GUIDE} active={waitingForMe && !mic.listening && !typing && messages.length > 0} />
       <div className="im-stage">
         <OfficerVideo media={scene.media} state={officer} partnerName={partnerName} speaking={busy === 'speaking'}>
           {ui.callBadge && <p className="im-call-badge">{ui.callBadge}</p>}
@@ -823,6 +851,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
             <button
               type="button"
               className="im-side-btn"
+              data-guide="help"
               onClick={showNextHint}
               disabled={hintsShown >= maxHelp(turn) || Boolean(busy)}
             >
@@ -833,6 +862,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
               <button
                 type="button"
                 className={`im-mic${mic.listening ? ' is-listening' : ''}`}
+                data-guide="mic"
                 onClick={toggleMic}
                 disabled={micDisabled && !mic.listening}
                 aria-label={mic.listening ? '말하기 끝내기' : '말하기 시작'}
@@ -853,6 +883,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
                 <button
                   type="button"
                   className={`im-side-btn${typing ? ' is-on' : ''}`}
+                  data-guide="keyboard"
                   onClick={handleKeyboard}
                   aria-pressed={typing}
                   aria-label={mic.listening ? '말한 문장을 키보드로 고치기' : '키보드로 입력'}

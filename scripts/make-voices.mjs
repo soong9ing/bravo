@@ -77,6 +77,10 @@ async function main() {
     });
   }
 
+  // 앵보의 방: 앵보를 누르면 나오는 영어 표현
+  const tips = (await import(pathToFileURL(path.join(ROOT, 'src', 'data', 'angboTips.js')).href)).default;
+  tips.forEach((t) => add(t.en, 'coach', 'angbo-tips'));
+
   const totalChars = jobs.reduce((n, j) => n + j.text.length, 0);
   console.log(`🎙  대사 ${jobs.length}개 (${totalChars}자)`);
 

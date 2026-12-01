@@ -21,6 +21,23 @@
   box-sizing: border-box;
 }
 .sn-sheet * { box-sizing: border-box; }
+
+/* NOTE 탭으로 열 때: 아래 탭 바 위까지 꽉 찬 화면 */
+.sn-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--tab-h, 62px);
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  background: #f6f8fb;
+  font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+.sn-page .sn-sheet { max-height: none; height: 100%; padding-top: 20px; border-radius: 0; }
+.sn-page .sn-head { min-height: 0; } /* MY PAGE 제목과 같은 자리 */
+.sn-page .sn-tabs { margin-top: 16px; } /* MY PAGE 카드와 같은 간격 */
 .sn-sheet p, .sn-sheet h2 { margin: 0; }
 .sn-head { display: flex; align-items: center; justify-content: space-between; }
 .sn-title { font-size: 18px; font-weight: 800; }
@@ -37,10 +54,40 @@
 .sn-lead { margin-top: 4px !important; color: #6b7486; font-size: 13px; }
 .sn-empty { padding: 36px 0; color: #6b7486; font-size: 14px; text-align: center; }
 .sn-list { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.sn-item { padding: 14px; border: 1px solid #e3e8f0; border-radius: 14px; background: #fff; }
+.sn-item { position: relative; padding: 14px; border: 1px solid #e3e8f0; border-radius: 14px; background: #fff; }
 .sn-place { display: flex; align-items: center; gap: 6px; color: #6b7486; font-size: 11.5px; font-weight: 700; }
 .sn-badge { padding: 2px 7px; border-radius: 999px; background: #e6f6ec; color: #22a35a; font-size: 11px; }
-.sn-sentence { margin-top: 6px !important; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.sn-sentence-row { display: flex; align-items: flex-start; gap: 12px; margin-top: 6px; }
+.sn-sentence-text { flex: 1; min-width: 0; }
+.sn-sentence { font-size: 18.5px; font-weight: 800; line-height: 1.35; }
+.sn-icons { display: flex; flex-direction: column; flex-shrink: 0; gap: 8px; margin-top: 12px; }
+.sn-icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d5deec;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.sn-icon.is-mic { border-color: #0b1d3a; background: #0b1d3a; }
+.sn-icon.is-listening { border-color: #e8553d; background: #e8553d; color: #fff; font-size: 13px; }
+.sn-icon:disabled { opacity: 0.4; cursor: default; }
+.sn-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #9aa3b2;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sn-del:hover { background: rgba(11, 29, 58, 0.06); color: #3d4a5e; }
+.sn-place { padding-right: 28px; }
 .sn-msg { margin-top: 8px !important; color: #1f4275; font-size: 13px; }
 .sn-actions { display: flex; gap: 6px; margin-top: 12px; }
 .sn-btn {
@@ -106,3 +153,59 @@
   font-size: 13.5px;
   line-height: 1.5;
 }
+
+/* ───── 탭 · 장소 칩 ───── */
+.sn-tabs { display: flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 14px; background: #e9edf3; }
+.sn-tab {
+  flex: 1;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: #6b7486;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sn-tab.is-on { background: #fff; color: #0b1d3a; box-shadow: 0 2px 6px rgba(11, 29, 58, 0.08); }
+.sn-chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+.sn-chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border: 1px solid #d5deec;
+  border-radius: 999px;
+  background: #fff;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sn-chip.is-on { border-color: #0b1d3a; background: #0b1d3a; color: #fff; }
+.sn-empty { white-space: pre-line; line-height: 1.6; }
+
+/* ───── 카드 색: 다시 말해 보기(흰색 + 주황 줄) / 오늘의 표현(연두) ───── */
+.sn-item--retry { border-left: 4px solid #e8553d; }
+.sn-item--tip { border-color: #d9e9b4; background: #f5faea; }
+.sn-place { gap: 5px; flex-wrap: wrap; }
+.sn-cat { color: #3d4a5e; }
+.sn-from { color: #8a93a3; font-weight: 600; }
+.sn-tip-ko { margin-top: 6px !important; color: #6b7486; font-size: 12.5px; font-weight: 500; line-height: 1.45; }
+.sn-tip-when { margin-top: 16px !important; padding-top: 10px; border-top: 1px solid #e3edcd; color: #6b7486; font-size: 12.5px; font-weight: 500; line-height: 1.45; }
+.sn-item--tip .sn-icon.is-mic:not(.is-listening) { border-color: #4d6b12; background: #4d6b12; }
+
+/* ───── 연습 완료 묶음 ───── */
+.sn-done { margin-top: 16px; }
+.sn-done-toggle {
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  color: #6b7486;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sn-item.is-done { opacity: 0.75; }

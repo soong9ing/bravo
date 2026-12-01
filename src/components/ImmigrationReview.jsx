@@ -3,6 +3,7 @@ import { speak, isUnclear } from '../lib/speech';
 import { isCloseEnough } from '../lib/judgeAnswer';
 import useSpeechInput from '../hooks/useSpeechInput';
 import { addNote } from '../lib/studyNotes';
+import AngboGuide, { REVIEW_GUIDE } from './AngboGuide';
 import './ImmigrationReview.css';
 
 const RETRY_THRESHOLD = 0.7; // 재도전: 모범 문장 단어의 70% 이상을 말하면 성공
@@ -77,6 +78,14 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
     mic.start();
   }
 
+  // 말하는 중: 지금까지 들은 건 버리고 처음부터 다시 (시도 횟수에 넣지 않아요)
+  function speakAgain() {
+    if (!mic.listening) return;
+    mic.cancel();
+    setNotice('');
+    setTimeout(() => mic.start(), 150);
+  }
+
   function sendText(e) {
     e.preventDefault();
     const said = text.trim();
@@ -87,6 +96,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
 
   return (
     <div className="rv-screen">
+      <AngboGuide id="review" steps={REVIEW_GUIDE} />
       <button type="button" className="rv-exit" onClick={onExit}>
         나가기
       </button>
@@ -103,7 +113,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
           </section>
         )}
 
-        <section className="rv-card">
+        <section className="rv-card" data-guide="improve">
           <p className="rv-card-label">🌱 다음엔 이렇게</p>
           <p className="rv-card-text">{improve.message}</p>
           <div className="rv-compare">
@@ -129,10 +139,16 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
           {question && (
             <div className="rv-context">
               {situation && <p className="rv-situation">📍 {situation}</p>}
+              <p className="rv-who">{partnerName}</p>
               <div className="rv-question">
-                <div>
-                  <p className="rv-question-who">{partnerName}</p>
+                <div className="rv-question-body">
                   <p className="rv-question-text">{question}</p>
+                  {questionKo && koOpen && <p className="rv-ko">{questionKo}</p>}
+                  {questionKo && (
+                    <button type="button" className={`rv-ko-btn${koOpen ? ' is-on' : ''}`} onClick={() => setKoOpen((v) => !v)} aria-expanded={koOpen}>
+                      {koOpen ? '해석 닫기' : '해석 보기'}
+                    </button>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -144,15 +160,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
                   🔊
                 </button>
               </div>
-              {questionKo && (
-                <>
-                  <button type="button" className={`rv-ko-btn${koOpen ? ' is-on' : ''}`} onClick={() => setKoOpen((v) => !v)} aria-expanded={koOpen}>
-                    {koOpen ? '해석 닫기' : '해석 보기'}
-                  </button>
-                  {koOpen && <p className="rv-ko">{questionKo}</p>}
-                </>
-              )}
-              <p className="rv-answer-label">내 대답</p>
+              <p className="rv-who">내 대답</p>
             </div>
           )}
           <div className="rv-model-row rv-model-row--big">
@@ -209,14 +217,27 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
                   </form>
                 </>
               ) : (
-                <button
-                  type="button"
-                  className={`rv-mic${mic.listening ? ' is-listening' : ''}`}
-                  onClick={toggleMic}
-                  aria-label={mic.listening ? '말하기 끝내기' : '말하기 시작'}
-                >
-                  {mic.listening ? '■' : '🎤'}
-                </button>
+                // 마이크는 가운데, 말하는 동안 오른쪽에 "다시 말하기"
+                <div className="rv-mic-row">
+                  <span />
+                  <button
+                    type="button"
+                    className={`rv-mic${mic.listening ? ' is-listening' : ''}`}
+                    onClick={toggleMic}
+                    aria-label={mic.listening ? '말하기 끝내기' : '말하기 시작'}
+                  >
+                    {mic.listening ? '■' : '🎤'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`rv-redo${mic.listening ? '' : ' is-hidden'}`}
+                    onClick={speakAgain}
+                    disabled={!mic.listening}
+                    aria-label="처음부터 다시 말하기"
+                  >
+                    ↺<span>다시 말하기</span>
+                  </button>
+                </div>
               )}
 
               {/* 두 번 넘게 안 되면: 지금 말할 수 없는 상황인가요? */}

@@ -4,6 +4,12 @@ import { listMySessions } from '../lib/stepSessions';
 import { computeProgress } from '../lib/journeyProgress';
 import { listNotes } from '../lib/studyNotes';
 import StudyNotes from './StudyNotes';
+import AngboRoom, { AngboGift } from './AngboRoom';
+import { ownedItems, pendingGift } from '../lib/angboCloset';
+import MyPage from './MyPage';
+import Growth from './Growth';
+import { markVisit, isGrowthDemo, demoSessions } from '../lib/growth';
+import { logEvent } from '../lib/events';
 import './Home.css';
 
 const shortDate = (iso) => {
@@ -20,11 +26,13 @@ const prefersReducedMotion = () =>
  * @param onOpenStep(stepId, mode) mode: 'start'(시작하기) | 'resume'(이어하기) | 'replay'(다시 하기)
  * @param onLogout()
  */
-export default function Home({ journey = defaultJourney, nickname, initialDay, onOpenStep, onLogout }) {
+export default function Home({ journey = defaultJourney, nickname, initialDay, onOpenStep, onLogout, onWithdraw }) {
   const [progress, setProgress] = useState(null);
   const [active, setActive] = useState(0); // 지금 보고 있는 장 (0 = DAY 1)
-  const [notesOpen, setNotesOpen] = useState(false); // 학습 노트 열기
+  const [tab, setTab] = useState(() => (isGrowthDemo() ? 'growth' : 'home')); // 아래 탭: angbo · home · note · growth · my
   const [noteCount, setNoteCount] = useState(() => listNotes().filter((n) => !n.practiced).length);
+  const [gift, setGift] = useState(null); // 아직 열지 않은 DAY 완주 선물
+  const [sessions, setSessions] = useState(null); // 대화 기록 (GROWTH용)
   const scroller = useRef(null);
   const wheelLock = useRef(false);
   const placed = useRef(false);
@@ -33,8 +41,13 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
   // 진행 상태 불러오기
   useEffect(() => {
     let cancelled = false;
+    markVisit(); // 연속 출석
     listMySessions().then((sessions) => {
-      if (!cancelled) setProgress(computeProgress(journey, sessions));
+      if (cancelled) return;
+      setSessions(sessions);
+      const p = computeProgress(journey, sessions);
+      setProgress(p);
+      setGift(pendingGift(p)); // DAY를 완주했는데 아직 선물을 안 열었으면 상자가 나와요
     });
     return () => {
       cancelled = true;
@@ -47,7 +60,7 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
       const el = scroller.current;
       if (!el) return;
       const i = Math.max(0, Math.min(pageCount - 1, index));
-      el.scrollTo({ top: i * el.clientHeight, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+      el.scrollTo({ left: i * el.clientWidth, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
     },
     [pageCount]
   );
@@ -66,7 +79,7 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
   function handleScroll() {
     const el = scroller.current;
     if (!el) return;
-    setActive(Math.round(el.scrollTop / el.clientHeight));
+    setActive(Math.round(el.scrollLeft / el.clientWidth));
   }
 
   // 노트북: 마우스 휠 한 번 = 한 장
@@ -74,12 +87,13 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
     const el = scroller.current;
     if (!el) return undefined;
     const onWheel = (e) => {
-      if (Math.abs(e.deltaY) < 4) return;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; // 휠·트랙패드 모두
+      if (Math.abs(delta) < 4) return;
       e.preventDefault();
       if (wheelLock.current) return;
       wheelLock.current = true;
-      const current = Math.round(el.scrollTop / el.clientHeight);
-      goTo(current + (e.deltaY > 0 ? 1 : -1));
+      const current = Math.round(el.scrollLeft / el.clientWidth);
+      goTo(current + (delta > 0 ? 1 : -1));
       setTimeout(() => {
         wheelLock.current = false;
       }, 650);
@@ -94,11 +108,11 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
       const el = scroller.current;
       if (!el) return;
-      const current = Math.round(el.scrollTop / el.clientHeight);
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+      const current = Math.round(el.scrollLeft / el.clientWidth);
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
         e.preventDefault();
         goTo(current + 1);
-      } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
+      } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
         e.preventDefault();
         goTo(current - 1);
       }
@@ -107,19 +121,17 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
     return () => window.removeEventListener('keydown', onKey);
   }, [goTo]);
 
+  function openTab(next) {
+    if (next !== tab) logEvent('tab_view', { tab: next });
+    setTab(next);
+    setNoteCount(listNotes().filter((n) => !n.practiced).length);
+  }
+
   return (
-    <div className="hm-root">
+    <div className={`hm-root is-tab-${tab}`}>
       {/* 맨 위 작은 고정 바 */}
       <header className="hm-bar">
         <span className="hm-bar-name">{nickname}님의 여행</span>
-        <span className="hm-bar-right">
-          <button type="button" className="hm-bar-notes" onClick={() => setNotesOpen(true)}>
-            📒 학습 노트{noteCount > 0 && <b className="hm-bar-count">{noteCount}</b>}
-          </button>
-          <button type="button" className="hm-bar-logout" onClick={onLogout}>
-            로그아웃
-          </button>
-        </span>
       </header>
 
       {/* 달력 7장 (세로로 한 장씩) */}
@@ -130,35 +142,133 @@ export default function Home({ journey = defaultJourney, nickname, initialDay, o
             day={day}
             progress={progress}
             isActive={index === active}
+            side={index < active ? 'prev' : index > active ? 'next' : ''}
             onOpenStep={onOpenStep}
             nickname={nickname}
           />
         ))}
       </div>
 
-      {notesOpen && (
-        <StudyNotes
+      {tab === 'angbo' && <AngboRoom owned={ownedItems(progress)} nickname={nickname} />}
+      {tab === 'note' && <StudyNotes asPage onChange={() => setNoteCount(listNotes().filter((n) => !n.practiced).length)} />}
+      {tab === 'growth' && <Growth sessions={isGrowthDemo() ? demoSessions() : sessions} demo={isGrowthDemo()} />}
+      {tab === 'my' && <MyPage nickname={nickname} progress={progress} onLogout={onLogout} onWithdraw={onWithdraw} />}
+      {gift && (
+        <AngboGift
+          item={gift}
           onClose={() => {
-            setNotesOpen(false);
-            setNoteCount(listNotes().filter((n) => !n.practiced).length);
+            logEvent('gift_open', { item: gift.id, goRoom: false });
+            setGift(null);
+          }}
+          onGoRoom={() => {
+            logEvent('gift_open', { item: gift.id, goRoom: true });
+            setGift(null);
+            openTab('angbo');
           }}
         />
       )}
 
-      {/* 오른쪽 가운데 점 7개 */}
-      <nav className="hm-dots" aria-label="날짜 이동">
+      {/* 아래 탭 바 */}
+      <TabBar tab={tab} onChange={openTab} noteCount={noteCount} />
+
+      {/* 아래 가운데 점 7개: 지금 몇째 장인지 표시만 (넘기기는 옆으로 밀어서) */}
+      {tab === 'home' && (
+        <>
+      <nav className="hm-dots" aria-label="지금 보고 있는 날">
         {journey.days.map((day, index) => (
-          <button
+          <span
             key={day.day}
-            type="button"
             className={`hm-dot${index === active ? ' is-active' : ''}`}
-            onClick={() => goTo(index)}
-            aria-label={`DAY ${day.day}로 이동`}
+            aria-label={`DAY ${day.day}`}
             aria-current={index === active ? 'page' : undefined}
           />
         ))}
       </nav>
+        </>
+      )}
     </div>
+  );
+}
+
+/* ═════════ 아래 탭 바 (AngVo · HOME · NOTE · MY PAGE) ═════════ */
+const TABS = [
+  {
+    id: 'angbo',
+    label: 'AngVo',
+    icon: (
+      <>
+        <path d="M12 3.5c-.6 1-.6 2 0 3M9.5 4.5c.4.9 1 1.6 1.8 2.1M14.5 4.5c-.4.9-1 1.6-1.8 2.1" />
+        <path d="M5.5 14a6.5 6.5 0 0 1 13 0v1.5a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5Z" />
+        <circle cx="9.5" cy="12.5" r=".6" fill="currentColor" />
+        <circle cx="14.5" cy="12.5" r=".6" fill="currentColor" />
+        <path d="M11 14.5h2l-1 1.6Z" />
+      </>
+    ),
+  },
+  {
+    id: 'home',
+    label: 'HOME',
+    icon: (
+      <>
+        <rect x="5" y="3" width="14" height="18" rx="2.5" />
+        <circle cx="12" cy="10.5" r="3.2" />
+        <path d="M8.8 10.5h6.4M12 7.3c-1 1-1.4 2-1.4 3.2s.4 2.2 1.4 3.2c1-1 1.4-2 1.4-3.2S13 8.3 12 7.3M9 17h6" />
+      </>
+    ),
+  },
+  {
+    id: 'note',
+    label: 'NOTE',
+    icon: (
+      <>
+        <path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v12.5a2.5 2.5 0 0 1-2.5 2.5H6Z" />
+        <path d="M6 3.5v17.5M9.5 8.5h6M9.5 12h6M9.5 15.5h3.5" />
+      </>
+    ),
+  },
+  {
+    id: 'growth',
+    label: 'GROWTH',
+    icon: (
+      <>
+        <path d="M4 17.5l5-5 3.5 3 7-7" />
+        <path d="M14.5 8.5h5v5" />
+      </>
+    ),
+  },
+  {
+    id: 'my',
+    label: 'MY PAGE',
+    icon: (
+      <>
+        <circle cx="12" cy="8.5" r="3.8" />
+        <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+      </>
+    ),
+  },
+];
+
+function TabBar({ tab, onChange, noteCount }) {
+  return (
+    <nav className="hm-tabbar" aria-label="메뉴">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`hm-tab${tab === t.id ? ' is-on' : ''}`}
+          onClick={() => onChange(t.id)}
+          aria-current={tab === t.id ? 'page' : undefined}
+        >
+          <span className="hm-tab-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {t.icon}
+            </svg>
+            {t.id === 'note' && noteCount > 0 && <b className="hm-tab-count">{noteCount}</b>}
+          </span>
+          <span className="hm-tab-label">{t.label}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -176,7 +286,7 @@ function mrzLine(nickname, day) {
   return [first, second];
 }
 
-function PassportPage({ day, progress, isActive, onOpenStep, nickname }) {
+function PassportPage({ day, progress, isActive, side, onOpenStep, nickname }) {
   const status = progress?.days[day.day]?.status ?? 'loading'; // done | current | locked | loading
   const locked = status === 'locked';
   const nextStepId = progress?.days[day.day]?.nextStepId;
@@ -184,7 +294,7 @@ function PassportPage({ day, progress, isActive, onOpenStep, nickname }) {
 
   return (
     <section className="hm-page" aria-label={`DAY ${day.day}`}>
-      <article className={`hm-pass${isActive ? ' is-active' : ''}${locked ? ' is-locked' : ''}`}>
+      <article className={`hm-pass${isActive ? ' is-active' : ''}${side ? ` is-${side}` : ''}${locked ? ' is-locked' : ''}`}>
         {/* 머리: 여권 표시 + 쪽 번호 */}
         <header className="hm-pass-head">
           <span className="hm-pass-brand">BraVo PASSPORT</span>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { speak } from '../lib/speech';
 import { isCloseEnough } from '../lib/judgeAnswer';
 import useSpeechInput from '../hooks/useSpeechInput';
+import AngboGuide, { PREP_GUIDE } from './AngboGuide';
 
 export const VOICE_HELP = '음성으로 대화하려면 Chrome이나 Safari에서 열어 주세요.';
 
@@ -38,16 +39,12 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
 
   return (
     <div className="im-ready">
+      <AngboGuide id="prep" steps={PREP_GUIDE} />
       <button type="button" className="im-exit" onClick={onExit}>
         나가기
       </button>
       <div className="im-ready-inner">
-        <img
-          className="im-ready-poster"
-          src={scene.media.poster}
-          alt={scene.partner?.name ?? ''}
-          onError={(e) => (e.currentTarget.style.display = 'none')}
-        />
+        <img className="im-ready-poster" src={scene.media.poster} alt="입국 심사관" />
         <p className="im-eyebrow">{scene.chapterLabel}</p>
         <h1 className="im-title">{scene.title}</h1>
         <p className="im-situation">{scene.situation}</p>
@@ -76,6 +73,7 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
                   <button
                     type="button"
                     className="im-round"
+                    data-guide={i === 0 ? 'phrase-listen' : undefined}
                     onClick={() => speak(p.en, { rate })}
                     disabled={mic.listening}
                     aria-label={`듣기: ${p.en}`}
@@ -86,6 +84,7 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
                     <button
                       type="button"
                       className={`im-round${listeningHere ? ' is-listening' : ''}`}
+                      data-guide={i === 0 ? 'phrase-mic' : undefined}
                       onClick={() => toggleRepeat(i, p.en)}
                       disabled={mic.listening && !listeningHere}
                       aria-label={listeningHere ? '따라 말하기 끝내기' : `따라 말하기: ${p.en}`}
@@ -118,7 +117,7 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
             onStart();
           }}
         >
-          {scene.ui?.startLabel ?? '준비됐어요, 시작하기'}
+          준비됐어요, 심사대로 가기
         </button>
       </div>
     </div>
