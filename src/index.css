@@ -1,4 +1,46 @@
 /* 앱 전체에 적용되는 기본 스타일 */
+html,
+body {
+  background: #0b1d3a; /* 혹시 화면 밖이 보여도 흰색 대신 앱 남색 */
+}
 body {
   margin: 0;
+  overscroll-behavior: none; /* 화면을 당겨도 출렁이지 않게 */
+}
+
+/* ── 홈 화면에 추가한 앱(iPhone)에서 아래 흰 띠 없애기 ──
+   일부 iOS 버전은 홈 화면 앱의 화면 높이를 상태 표시줄 높이만큼 짧게 계산해서
+   화면 아래에 빈 띠가 생기고, 한 번 스크롤해야 꽉 차요.
+   main.jsx가 그 차이를 재서 --vp-gap에 넣고, 아래 규칙이 그만큼 화면을 아래로 늘려요.
+   차이가 없는 폰·브라우저에서는 0이라 아무것도 바뀌지 않아요. */
+:root {
+  --vp-gap: 0px;
+}
+/* 화면 전체를 덮는 고정 화면들 */
+html .fp-screen,
+html .hm-root,
+html .hm-tabbar,
+html .rc-screen,
+html .sn-backdrop,
+html .gr-dim,
+html .mp-dim,
+html .ag2-backdrop,
+html .ag2-get {
+  bottom: calc(0px - var(--vp-gap));
+}
+/* 아래 탭 바 위까지 차는 화면들 */
+html .gr-page,
+html .sn-page,
+html .mp-page {
+  bottom: calc(var(--tab-h, 62px) - var(--vp-gap));
+}
+/* 높이를 화면 높이(dvh)로 정한 곳들 */
+html .fp-screen { --bg-h: max(calc(100dvh + var(--vp-gap)), 50vw); }
+html .ar-screen { bottom: auto; height: calc(100dvh + var(--vp-gap)); }
+html .hm-pass { height: min(calc(100dvh + var(--vp-gap) - 100px - var(--tab-h)), 680px); }
+html .im-room { height: calc(100dvh + var(--vp-gap)); }
+html .im-ready,
+html .arr-screen,
+html .rv-screen {
+  min-height: calc(100dvh + var(--vp-gap));
 }
