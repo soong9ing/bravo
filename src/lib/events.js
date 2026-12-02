@@ -35,8 +35,17 @@ async function flush() {
 }
 
 /** 기록 하나 남기기 */
+// 시연 모드(?demo=1)에서는 연구 기록을 남기지 않아요 (src/lib/demo.js)
+const demoOn = () => {
+  try {
+    return localStorage.getItem('bravo.demo') === '1';
+  } catch {
+    return false;
+  }
+};
+
 export function logEvent(type, data = {}) {
-  if (!userId || disabled) return;
+  if (!userId || disabled || demoOn()) return;
   queue.push({ user_id: userId, session_id: sessionId, type, data, at: new Date().toISOString() });
   if (!timer) timer = setTimeout(flush, FLUSH_MS);
 }

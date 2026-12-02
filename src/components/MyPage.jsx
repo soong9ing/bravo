@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CONSENT_SECTIONS } from '../lib/consent';
+import { isDemo, demoRestart, demoSeedDay1, demoResetGift } from '../lib/demo';
 import { ANGBO_ITEMS, ownedItems } from '../lib/angboCloset';
 import { listNotes } from '../lib/studyNotes';
 import { resetGuides } from './AngboGuide';
@@ -49,6 +50,8 @@ export default function MyPage({ nickname, progress, onLogout, onWithdraw }) {
         </ul>
 
         <h3 className="mp-section">설정</h3>
+        {isDemo() && <DemoTools />}
+
         <div className="mp-menu">
           <button
             type="button"
@@ -117,6 +120,63 @@ function ConsentSheet({ onClose, onWithdraw }) {
             </button>
           ))}
       </div>
+    </div>
+  );
+}
+
+/* ── 시연 도구 (?demo=1 로 연 기기에서만 보여요) ── */
+function DemoTools() {
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [confirm, setConfirm] = useState(false);
+
+  async function run(name, fn) {
+    setBusy(name);
+    setMsg('');
+    const err = await fn();
+    setBusy('');
+    if (err) return setMsg(err);
+    window.location.href = window.location.pathname; // 새로 불러와서 바로 보여 줘요
+  }
+
+  return (
+    <div className="mp-demo">
+      <p className="mp-demo-title">시연 도구</p>
+      <p className="mp-demo-sub">발표용이에요. 이 계정의 기록은 연구 분석에서 빼 주세요.</p>
+      {confirm ? (
+        <div className="mp-withdraw-box">
+          <p>이 계정의 학습 기록·노트·선물·안내를 모두 지우고 가입 직후 상태로 돌아가요.</p>
+          <div className="mp-withdraw-actions">
+            <button type="button" className="mp-btn" onClick={() => setConfirm(false)}>
+              취소
+            </button>
+            <button type="button" className="mp-btn is-danger" disabled={Boolean(busy)} onClick={() => run('restart', demoRestart)}>
+              {busy === 'restart' ? '지우는 중…' : '처음 상태로'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mp-menu">
+          <button type="button" className="mp-row" onClick={() => setConfirm(true)} disabled={Boolean(busy)}>
+            <span>1. 처음 상태로</span>
+            <span className="mp-row-sub">동의 → 프롤로그 → 입국 심사</span>
+          </button>
+          <button type="button" className="mp-row" onClick={() => run('seed', demoSeedDay1)} disabled={Boolean(busy)}>
+            <span>2. DAY 1 완주 상태로</span>
+            <span className="mp-row-sub">{busy === 'seed' ? '만드는 중…' : '도장 · 선물 · 노트 · 성장'}</span>
+          </button>
+          <button
+            type="button"
+            className="mp-row"
+            onClick={() => run('gift', async () => demoResetGift())}
+            disabled={Boolean(busy)}
+          >
+            <span>3. 선물 상자 다시 받기</span>
+            <span className="mp-row-sub">HOME에서 다시 열기</span>
+          </button>
+        </div>
+      )}
+      {msg && <p className="mp-demo-err">{msg}</p>}
     </div>
   );
 }

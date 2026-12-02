@@ -84,3 +84,10 @@
 .mp-withdraw-actions { display: flex; gap: 8px; margin-top: 12px; }
 .mp-btn { flex: 1; padding: 11px; border: 1px solid #d5deec; border-radius: 12px; background: #fff; color: #0b1d3a; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .mp-btn.is-danger { border-color: #e8553d; background: #e8553d; color: #fff; }
+
+/* 시연 도구 */
+.mp-demo { margin-bottom: 10px; padding: 14px; border: 1.5px dashed #e8553d; border-radius: 14px; background: #fff8f6; }
+.mp-demo-title { color: #e8553d; font-size: 14px; font-weight: 800; }
+.mp-demo-sub { margin-top: 2px !important; color: #8a93a3; font-size: 12px; }
+.mp-demo .mp-menu { margin-top: 10px; }
+.mp-demo-err { margin-top: 8px !important; color: #e8553d; font-size: 12.5px; line-height: 1.5; }
