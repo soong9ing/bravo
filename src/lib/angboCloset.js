@@ -5,7 +5,7 @@
 // 그림: public/angbo/wardrobe/
 // ═══════════════════════════════════════════════════════════════
 import ANGBO_TIPS from '../data/angboTips';
-import { userKey } from './userStore'; // 계정마다 따로
+import { userKey, guideSeenOnAccount, rememberGuideOnAccount } from './userStore'; // 계정마다 따로
 
 const base = import.meta.env.BASE_URL;
 const W = (f) => `${base}angbo/wardrobe/${f}`;
@@ -71,12 +71,14 @@ export function ownedItems(progress) {
 /** 아직 열지 않은 선물 (가장 이른 DAY 하나) */
 export function pendingGift(progress) {
   const opened = read(OPENED_KEY());
-  return ownedItems(progress).find((i) => !opened.includes(i.day)) ?? null;
+  // 이 기기 기록 + 계정 기록(다른 폰·브라우저에서 연 것도) 둘 다 봐요
+  return ownedItems(progress).find((i) => !opened.includes(i.day) && !guideSeenOnAccount(`gift-${i.day}`)) ?? null;
 }
 
 /** 선물을 열면: 열었다고 기억하고 바로 입혀 줘요 */
 export function openGift(item) {
   write(OPENED_KEY(), [...new Set([...read(OPENED_KEY()), item.day])]);
+  rememberGuideOnAccount(`gift-${item.day}`); // 계정에도: 다시는 상자가 안 나오게
   return wear(item.id);
 }
 
