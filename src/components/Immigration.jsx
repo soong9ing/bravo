@@ -8,6 +8,7 @@ import { hasProgress } from '../lib/journeyProgress';
 import useSpeechInput from '../hooks/useSpeechInput';
 import { recordVoice } from '../lib/growth';
 import { logEvent } from '../lib/events';
+import { isDemo } from '../lib/demo';
 import { startAmbience, stopAmbience, setAmbienceMode, setAmbienceMuted, isAmbienceMuted } from '../lib/ambience';
 import OfficerVideo from './OfficerVideo';
 import AngboGuide, { TALK_GUIDE, GUIDE_SCENE } from './AngboGuide';
@@ -613,6 +614,25 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
     });
   }
 
+  // ── 시연 모드(?demo=1)에서만: 대화 건너뛰기 (모범 답으로 대신 대답해요) ──
+  const demo = isDemo();
+  const [autoSkip, setAutoSkip] = useState(false);
+  function demoAnswer() {
+    if (!(phase === 'talk' && !busy)) return;
+    if (mic.listening) mic.cancel();
+    setTyping(false);
+    setDraft(null);
+    submitAnswer(turns[turnIndex]?.model ?? 'Yes.');
+  }
+  useEffect(() => {
+    if (autoSkip && phase === 'talk' && !busy && !mic.listening) {
+      const t = setTimeout(demoAnswer, 400);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSkip, phase, busy, turnIndex, mic.listening]);
+
   /* ───────── 불러오는 중 / 이어하기 ───────── */
   if (phase === 'loading' || phase === 'resume') {
     return (
@@ -692,6 +712,7 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   const micDisabled = Boolean(busy) || phase !== 'talk';
   const waitingForMe = phase === 'talk' && !busy; // 지금 내가 대답할 차례
 
+
   return (
     <div className="im-room">
       {/* 처음 대화할 때 앵보가 버튼을 하나씩 알려 줘요 (내 차례가 됐을 때) */}
@@ -711,6 +732,16 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
         <button type="button" className="im-exit" onClick={exit}>
           나가기
         </button>
+        {demo && phase === 'talk' && (
+          <div className="im-demo">
+            <button type="button" onClick={demoAnswer} disabled={!waitingForMe || autoSkip}>
+              ⏭ 이 질문 건너뛰기
+            </button>
+            <button type="button" onClick={() => setAutoSkip(true)} disabled={autoSkip}>
+              {autoSkip ? '건너뛰는 중…' : '⏩ 대화 끝까지'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 대화 (심사관 말풍선 = 자막) */}
