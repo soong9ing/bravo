@@ -44,3 +44,27 @@ html .arr-screen,
 html .rv-screen {
   min-height: calc(100dvh + var(--vp-gap));
 }
+
+/* ── 위쪽 상태 표시줄(시계·배터리) 피하기 ──
+   홈 화면 앱은 화면 맨 위까지 그려서, 버튼·제목이 상태 표시줄 밑에 가려질 수 있어요.
+   --safe-top = 상태 표시줄 높이 (브라우저에서는 0). iOS가 0으로 잘못 알려 주면 main.jsx가 채워요. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+html .fp-skip { top: calc(12px + var(--safe-top)); }
+html .hm-bar { padding-top: calc(10px + var(--safe-top)); }
+html .hm-pages { top: var(--safe-top); }
+html .hm-pass { height: min(calc(100dvh + var(--vp-gap) - var(--safe-top) - 100px - var(--tab-h)), 680px); }
+html .gr-page,
+html .sn-page,
+html .mp-page {
+  padding-top: var(--safe-top);
+  box-sizing: border-box;
+}
+html .ar-screen { padding-top: var(--safe-top); box-sizing: border-box; }
+html .rc-screen { padding-top: calc(28px + var(--safe-top)); }
+/* 입국 심사 대화: 위에 영상이 있으니 상태 표시줄 자리는 어두운 띠로 */
+html .im-room { border-top: var(--safe-top) solid #0b1d3a; }
+html .im-ready { padding-top: calc(48px + var(--safe-top)); }
+html .rv-screen { padding-top: calc(44px + var(--safe-top)); }
+html .arr-screen { padding-top: calc(32px + var(--safe-top)); }
