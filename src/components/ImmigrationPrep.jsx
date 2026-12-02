@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { speak } from '../lib/speech';
 import { isCloseEnough } from '../lib/judgeAnswer';
 import useSpeechInput from '../hooks/useSpeechInput';
-import AngboGuide, { PREP_GUIDE } from './AngboGuide';
+import AngboGuide, { PREP_GUIDE, GUIDE_SCENE } from './AngboGuide';
 
 export const VOICE_HELP = '음성으로 대화하려면 Chrome이나 Safari에서 열어 주세요.';
 
@@ -39,7 +39,7 @@ export default function ImmigrationPrep({ scene, memo, onMemoChange, rate, onLog
 
   return (
     <div className="im-ready">
-      <AngboGuide id="prep" steps={PREP_GUIDE} />
+      {scene.id === GUIDE_SCENE && <AngboGuide id="prep" steps={PREP_GUIDE} />}
       <button type="button" className="im-exit" onClick={onExit}>
         나가기
       </button>

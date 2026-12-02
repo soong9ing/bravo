@@ -3,7 +3,7 @@ import { speak, isUnclear } from '../lib/speech';
 import { isCloseEnough } from '../lib/judgeAnswer';
 import useSpeechInput from '../hooks/useSpeechInput';
 import { addNote } from '../lib/studyNotes';
-import AngboGuide, { REVIEW_GUIDE } from './AngboGuide';
+import AngboGuide, { REVIEW_GUIDE, GUIDE_SCENE } from './AngboGuide';
 import './ImmigrationReview.css';
 
 const RETRY_THRESHOLD = 0.7; // 재도전: 모범 문장 단어의 70% 이상을 말하면 성공
@@ -96,7 +96,7 @@ export function CoachingView({ scene, coaching, rate, onRateChange, onAttempt, o
 
   return (
     <div className="rv-screen">
-      <AngboGuide id="review" steps={REVIEW_GUIDE} />
+      {scene.id === GUIDE_SCENE && <AngboGuide id="review" steps={REVIEW_GUIDE} />}
       <button type="button" className="rv-exit" onClick={onExit}>
         나가기
       </button>

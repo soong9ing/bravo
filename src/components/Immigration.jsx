@@ -10,7 +10,7 @@ import { recordVoice } from '../lib/growth';
 import { logEvent } from '../lib/events';
 import { startAmbience, stopAmbience, setAmbienceMode, setAmbienceMuted, isAmbienceMuted } from '../lib/ambience';
 import OfficerVideo from './OfficerVideo';
-import AngboGuide, { TALK_GUIDE } from './AngboGuide';
+import AngboGuide, { TALK_GUIDE, GUIDE_SCENE } from './AngboGuide';
 import ImmigrationPrep, { VOICE_HELP } from './ImmigrationPrep';
 import { CoachingView, AchievementView } from './ImmigrationReview';
 import './Immigration.css';
@@ -695,7 +695,9 @@ export default function Immigration({ scene = defaultScene, startMode = 'auto', 
   return (
     <div className="im-room">
       {/* 처음 대화할 때 앵보가 버튼을 하나씩 알려 줘요 (내 차례가 됐을 때) */}
-      <AngboGuide id="talk" steps={TALK_GUIDE} active={waitingForMe && !mic.listening && !typing && messages.length > 0} />
+      {scene.id === GUIDE_SCENE && (
+        <AngboGuide id="talk" steps={TALK_GUIDE} active={waitingForMe && !mic.listening && !typing && messages.length > 0} />
+      )}
       <div className="im-stage">
         <OfficerVideo media={scene.media} state={officer} partnerName={partnerName} speaking={busy === 'speaking'}>
           {ui.callBadge && <p className="im-call-badge">{ui.callBadge}</p>}

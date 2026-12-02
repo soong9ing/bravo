@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { userKey, guideSeenOnAccount, rememberGuideOnAccount, forgetGuidesOnAccount } from '../lib/userStore';
 import { createPortal } from 'react-dom';
 import { ANGBO } from '../lib/angbo';
 import './AngboGuide.css';
 
-const SEEN_KEY = (id) => `bravo.guide.${id}`;
+const SEEN_KEY = (id) => userKey(`bravo.guide.${id}`); // 계정마다 따로
 const PAD = 6; // 강조 테두리 여유
+
+// 앵보 안내는 첫 에피소드(입국 심사)에서만 보여요
+export const GUIDE_SCENE = 'ch1_step1_immigration';
 
 function wasSeen(id) {
   try {
-    return localStorage.getItem(SEEN_KEY(id)) === '1';
+    return guideSeenOnAccount(id) || localStorage.getItem(SEEN_KEY(id)) === '1';
   } catch {
-    return false;
+    return guideSeenOnAccount(id);
   }
 }
 function markSeen(id) {
+  rememberGuideOnAccount(id); // 다른 기기에서도 다시 안 나오게
   try {
     localStorage.setItem(SEEN_KEY(id), '1');
   } catch {
@@ -23,6 +28,7 @@ function markSeen(id) {
 
 /** 처음 쓰는 사람을 위해 저장된 "본 적 있음" 기록을 지워요 (다시 보기용) */
 export function resetGuides() {
+  forgetGuidesOnAccount(['prep', 'talk', 'review']);
   ['prep', 'talk', 'review'].forEach((id) => {
     try {
       localStorage.removeItem(SEEN_KEY(id));

@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { countKeywordHits, tokenize, wordCount } from './judgeAnswer';
+import { userKey } from './userStore'; // 계정마다 따로
 import step1 from '../data/ch1_step1_immigration';
 import step2 from '../data/ch1_step2_baggage';
 import step3 from '../data/ch1_step3_taxi';
@@ -13,8 +14,8 @@ import step4 from '../data/ch1_step4_hotel';
 import step5 from '../data/ch1_step5_room';
 
 const SCENES = Object.fromEntries([step1, step2, step3, step4, step5].map((s) => [s.id, s]));
-const VOICE_KEY = 'bravo.growth.voice'; // 마이크로 말한 기록 (발음·유창성용)
-const DAYS_KEY = 'bravo.growth.days'; // 앱을 연 날
+const VOICE_KEY = () => userKey('bravo.growth.voice'); // 마이크로 말한 기록 (발음·유창성용)
+const DAYS_KEY = () => userKey('bravo.growth.days'); // 앱을 연 날
 const MAX_VOICE = 400;
 
 const readJson = (key, fallback) => {
@@ -41,16 +42,16 @@ const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.leng
 /** 마이크로 한 번 말할 때마다 (에피소드 대화 중) */
 export function recordVoice({ text = '', confidence = null, durationMs = 0 }) {
   if (!text.trim()) return;
-  const list = readJson(VOICE_KEY, []);
+  const list = readJson(VOICE_KEY(), []);
   list.push({ at: Date.now(), words: wordCount(text), confidence: confidence > 0 ? confidence : null, durationMs });
-  writeJson(VOICE_KEY, list.slice(-MAX_VOICE));
+  writeJson(VOICE_KEY(), list.slice(-MAX_VOICE));
 }
 
 /** 앱을 연 날 기록 (연속 출석용) */
 export function markVisit() {
-  const days = readJson(DAYS_KEY, []);
+  const days = readJson(DAYS_KEY(), []);
   const today = dayKey(Date.now());
-  if (!days.includes(today)) writeJson(DAYS_KEY, [...days, today].slice(-400));
+  if (!days.includes(today)) writeJson(DAYS_KEY(), [...days, today].slice(-400));
 }
 
 // ── 6가지 능력 ──
@@ -113,7 +114,7 @@ function scoreFrom(sessions, voice) {
  */
 export function computeGrowth(sessions = []) {
   const done = sessions.filter((s) => (s.turns ?? []).some((l) => l.attempts?.length));
-  const voice = readJson(VOICE_KEY, []);
+  const voice = readJson(VOICE_KEY(), []);
 
   // 지금 = 전체, 지난번 = 가장 최근 세션(과 그때 이후 말한 기록)을 빼고
   const now = scoreFrom(done, voice);
@@ -129,7 +130,7 @@ export function computeGrowth(sessions = []) {
   }));
 
   // 연속 출석: 앱을 연 날 + 대화한 날
-  const days = new Set([...readJson(DAYS_KEY, []), ...sessions.map((s) => dayKey(s.started_at))]);
+  const days = new Set([...readJson(DAYS_KEY(), []), ...sessions.map((s) => dayKey(s.started_at))]);
   let streak = 0;
   const cursor = new Date();
   if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1); // 오늘 아직 안 했으면 어제부터

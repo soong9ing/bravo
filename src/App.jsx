@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { startAppSession, endAppSession, logEvent } from './lib/events'
+import { setStorageUser, setGuidesSeen } from './lib/userStore'
 import { CONSENT_VERSION, hasConsented } from './lib/consent'
 import ResearchConsent from './components/ResearchConsent'
 import { supabase } from './lib/supabase'
@@ -66,6 +67,7 @@ function App() {
   }, [])
 
   const userId = session?.user?.id
+  setStorageUser(userId) // 기기 저장(노트·안내·기념품)을 계정마다 따로
 
 
   // 로그인하면 profiles 테이블에서 닉네임과 프롤로그를 본 시간, 그리고 입국 심사를 끝냈는지 가져와요
@@ -101,6 +103,7 @@ function App() {
 
   // 연구 참여 동의 (동의한 뒤에만 사용 기록을 남겨요)
   const consented = Boolean(traveler && traveler.userId === userId && hasConsented(traveler.profile))
+  if (traveler?.userId === userId) setGuidesSeen(traveler.profile?.guides_seen) // 계정에 저장된 "본 안내"
   const [consentError, setConsentError] = useState('')
   useEffect(() => {
     if (userId && consented) startAppSession(userId)

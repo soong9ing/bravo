@@ -5,6 +5,7 @@
 // 그림: public/angbo/wardrobe/
 // ═══════════════════════════════════════════════════════════════
 import ANGBO_TIPS from '../data/angboTips';
+import { userKey } from './userStore'; // 계정마다 따로
 
 const base = import.meta.env.BASE_URL;
 const W = (f) => `${base}angbo/wardrobe/${f}`;
@@ -32,8 +33,8 @@ export const itemById = (id) => ANGBO_ITEMS.find((i) => i.id === id);
 export const itemForDay = (day) => ANGBO_ITEMS.find((i) => i.day === day);
 
 /* ───────── 저장 (이 기기) ───────── */
-const OPENED_KEY = 'bravo.angbo.openedGifts'; // 연 선물 상자 (DAY 번호)
-const WEARING_KEY = 'bravo.angbo.wearing'; // 입고 있는 아이템 id
+const OPENED_KEY = () => userKey('bravo.angbo.openedGifts'); // 연 선물 상자 (DAY 번호)
+const WEARING_KEY = () => userKey('bravo.angbo.wearing'); // 입고 있는 아이템 id
 
 function read(key) {
   try {
@@ -54,8 +55,8 @@ function write(key, value) {
 // 주소 끝에 ?gift=reset 을 붙여 열면 선물 상자를 다시 볼 수 있어요 (확인·시연용)
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('gift') === 'reset') {
   try {
-    localStorage.removeItem(OPENED_KEY);
-    localStorage.removeItem(WEARING_KEY);
+    localStorage.removeItem(OPENED_KEY());
+    localStorage.removeItem(WEARING_KEY());
   } catch {
     /* 무시 */
   }
@@ -69,19 +70,19 @@ export function ownedItems(progress) {
 
 /** 아직 열지 않은 선물 (가장 이른 DAY 하나) */
 export function pendingGift(progress) {
-  const opened = read(OPENED_KEY);
+  const opened = read(OPENED_KEY());
   return ownedItems(progress).find((i) => !opened.includes(i.day)) ?? null;
 }
 
 /** 선물을 열면: 열었다고 기억하고 바로 입혀 줘요 */
 export function openGift(item) {
-  write(OPENED_KEY, [...new Set([...read(OPENED_KEY), item.day])]);
+  write(OPENED_KEY(), [...new Set([...read(OPENED_KEY()), item.day])]);
   return wear(item.id);
 }
 
 /* ───────── 입기 · 벗기 ───────── */
 export function getWearing() {
-  return read(WEARING_KEY).filter((id) => itemById(id));
+  return read(WEARING_KEY()).filter((id) => itemById(id));
 }
 
 /**
@@ -94,26 +95,26 @@ export function wear(id) {
   if (item.slot === 'body') list = list.filter((w) => itemById(w).slot === 'face');
   if (item.slot === 'head' || item.slot === 'neck') list = list.filter((w) => itemById(w).slot !== 'body');
   list.push(id);
-  write(WEARING_KEY, list);
+  write(WEARING_KEY(), list);
   return list;
 }
 
 export function takeOff(id) {
   const list = getWearing().filter((w) => w !== id);
-  write(WEARING_KEY, list);
+  write(WEARING_KEY(), list);
   return list;
 }
 
 export function takeOffAll() {
-  write(WEARING_KEY, []);
+  write(WEARING_KEY(), []);
   return [];
 }
 
 /* ───────── 앵보를 누르면 나오는 영어 표현 ─────────
    한 번 나온 표현은 전부 다 볼 때까지 다시 나오지 않아요 (순서는 섞어서 기억) */
-const TIP_KEY = 'bravo.angbo.tipQueue';
+const TIP_KEY = () => userKey('bravo.angbo.tipQueue');
 export function nextTip() {
-  let queue = read(TIP_KEY).filter((i) => Number.isInteger(i) && i < ANGBO_TIPS.length);
+  let queue = read(TIP_KEY()).filter((i) => Number.isInteger(i) && i < ANGBO_TIPS.length);
   if (queue.length === 0) {
     queue = ANGBO_TIPS.map((_, i) => i);
     for (let i = queue.length - 1; i > 0; i--) {
@@ -122,6 +123,6 @@ export function nextTip() {
     }
   }
   const [index, ...rest] = queue;
-  write(TIP_KEY, rest);
+  write(TIP_KEY(), rest);
   return ANGBO_TIPS[index];
 }

@@ -3,10 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- 영어 회화 앱이라 브라우저 자동 번역을 꺼요 (영어가 한국어로 바뀌지 않게) -->
     <meta name="google" content="notranslate" />
     <title>BraVo</title>
+    <!-- 폰 홈 화면에 앱처럼 설치 (PWA): 이름 · 아이콘 · 색 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0b1d3a" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BraVo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- 앱 전체 글꼴: Pretendard (어느 폰·노트북에서나 같은 글꼴로 보이게) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   </head>

@@ -1,10 +1,11 @@
+import { userKey } from './userStore'; // 계정마다 따로
 // 학습 노트: 지금 말할 수 없을 때 저장해 두고, 나중에 HOME에서 다시 연습하는 문장들
 // 이 기기(브라우저)에만 저장돼요.
-const KEY = 'bravo.studyNotes';
+const KEY = () => userKey('bravo.studyNotes');
 
 function read() {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    const list = JSON.parse(localStorage.getItem(KEY()) ?? '[]');
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
@@ -13,7 +14,7 @@ function read() {
 
 function write(list) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY(), JSON.stringify(list));
   } catch {
     /* 저장 공간을 못 쓰는 브라우저면 조용히 넘어가요 */
   }
