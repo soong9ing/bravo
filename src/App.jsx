@@ -103,7 +103,7 @@ function App() {
 
   // 연구 참여 동의 (동의한 뒤에만 사용 기록을 남겨요)
   const consented = Boolean(traveler && traveler.userId === userId && hasConsented(traveler.profile))
-  if (traveler?.userId === userId) setGuidesSeen(traveler.profile?.guides_seen) // 계정에 저장된 "본 안내"
+  if (userId && traveler?.userId === userId) setGuidesSeen(traveler.profile?.guides_seen) // 계정에 저장된 "본 안내"
   const [consentError, setConsentError] = useState('')
   useEffect(() => {
     if (userId && consented) startAppSession(userId)
